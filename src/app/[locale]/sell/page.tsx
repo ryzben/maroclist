@@ -62,7 +62,9 @@ function HeroSection() {
           </Link>
         </div>
         {/* Free reassurance */}
-        <p className="mt-5 text-sm text-white/50">✓ No credit card · No commission · Cancel anytime</p>
+        <p className="mt-5 text-sm text-white/50">
+          ✓ {t("perkNoCard")} · {t("perkNoCommission")} · {t("perkFast")}
+        </p>
       </div>
     </section>
   );
@@ -168,7 +170,7 @@ function FinalCTASection() {
           {t("finalCta")}
         </Link>
         <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm text-orange-200">
-          {["No commission", "No credit card", "5 minutes to post"].map((item) => (
+          {[t("perkNoCommission"), t("perkNoCard"), t("perkFast")].map((item) => (
             <span key={item} className="flex items-center gap-1.5">
               <CheckCircle className="h-4 w-4" />
               {item}

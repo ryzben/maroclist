@@ -26,7 +26,7 @@ export const EVENTS = {
   listing_posted: { meta: "Lead", gads: "LISTING_POSTED", utm: true }, // main conversion
   whatsapp_click: { meta: "Contact", gads: "WHATSAPP_CLICK" },
   show_number: { meta: "Contact", gads: "SHOW_NUMBER" },
-  message_sent: { meta: "Lead", gads: "MESSAGE_SENT" },
+  message_sent: { meta: "Contact", gads: "MESSAGE_SENT" }, // Lead is reserved for listing_posted
   search: { meta: "Search" },
   view_listing: { meta: "ViewContent" },
   view_seller_landing: {},

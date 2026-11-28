@@ -93,7 +93,7 @@ describe("event mapping", () => {
     ["listing_posted", "Lead"],
     ["whatsapp_click", "Contact"],
     ["show_number", "Contact"],
-    ["message_sent", "Lead"],
+    ["message_sent", "Contact"],
     ["search", "Search"],
     ["view_listing", "ViewContent"],
   ] as const)("%s → Meta %s", (event, meta) => {
