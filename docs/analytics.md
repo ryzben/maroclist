@@ -13,7 +13,7 @@ They are `NEXT_PUBLIC_*`, so they are baked in at build time: redeploy after cha
 | Variable | Example | Turns on |
 |---|---|---|
 | `NEXT_PUBLIC_GA4_ID` | `G-XXXXXXXXXX` | Google Analytics 4 (`NEXT_PUBLIC_GA_ID` still works as a fallback) |
-| `NEXT_PUBLIC_GADS_ID` | `AW-123456789` | Google Ads tag (remarketing + conversions) |
+| `NEXT_PUBLIC_GADS_ID` | `AW-123456789` | Google Ads tag (remarketing + conversions; `NEXT_PUBLIC_GOOGLE_ADS_ID` also works) |
 | `NEXT_PUBLIC_GADS_LABEL_SIGN_UP` | `AbC-D_efG` | Ads conversion for `sign_up` |
 | `NEXT_PUBLIC_GADS_LABEL_LISTING_POSTED` | | Ads conversion for `listing_posted` (main conversion) |
 | `NEXT_PUBLIC_GADS_LABEL_WHATSAPP_CLICK` | | Ads conversion for `whatsapp_click` |

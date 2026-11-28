@@ -96,13 +96,16 @@ export async function GET(req: NextRequest) {
     );
     if (matches.length === 0) continue;
     try {
-      await resend.emails.send({
+      // Resend returns { error } instead of throwing: without this check a failed send would
+      // still advance last_notified_at and the subscriber would never get these listings.
+      const { error: sendErr } = await resend.emails.send({
         from: "Maroclist <alerts@maroclist.com>",
         to: alert.email!,
         subject: COPY[asLocale(alert.locale)].subject(matches.length),
         html: emailHtml(alert, matches),
         headers: { "List-Unsubscribe": `<${SITE_URL}/${asLocale(alert.locale)}/alerts/unsubscribe?token=${alert.unsubscribe_token}>` },
       });
+      if (sendErr) throw new Error(`${sendErr.name}: ${sendErr.message}`);
       await db.from("listing_alerts").update({ last_notified_at: new Date().toISOString() }).eq("id", alert.id);
       sent++;
     } catch (err) {
