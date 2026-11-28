@@ -13,7 +13,7 @@ They are `NEXT_PUBLIC_*`, so they are baked in at build time: redeploy after cha
 | Variable | Example | Turns on |
 |---|---|---|
 | `NEXT_PUBLIC_GA4_ID` | `G-XXXXXXXXXX` | Google Analytics 4 (`NEXT_PUBLIC_GA_ID` still works as a fallback) |
-| `NEXT_PUBLIC_GADS_ID` | `AW-123456789` | Google Ads tag (remarketing + conversions) |
+| `NEXT_PUBLIC_GADS_ID` | `AW-123456789` | Google Ads tag (remarketing + conversions; `NEXT_PUBLIC_GOOGLE_ADS_ID` also works) |
 | `NEXT_PUBLIC_GADS_LABEL_SIGN_UP` | `AbC-D_efG` | Ads conversion for `sign_up` |
 | `NEXT_PUBLIC_GADS_LABEL_LISTING_POSTED` | | Ads conversion for `listing_posted` (main conversion) |
 | `NEXT_PUBLIC_GADS_LABEL_WHATSAPP_CLICK` | | Ads conversion for `whatsapp_click` |
@@ -33,7 +33,7 @@ Google Ads' `send_to: 'AW-123456789/AbC-D_efG'`.
 | `listing_posted` | `Lead` (main conversion) | `…_LISTING_POSTED` | listing saved | `post/page.tsx`, `post/quick/page.tsx` |
 | `whatsapp_click` | `Contact` | `…_WHATSAPP_CLICK` | WhatsApp button on a listing | `PhoneReveal`, `ContactForm` |
 | `show_number` | `Contact` | `…_SHOW_NUMBER` | "Show number" revealed | `PhoneReveal` |
-| `message_sent` | `Lead` | `…_MESSAGE_SENT` | contact form sent to the owner | `ContactForm` |
+| `message_sent` | `Contact` | `…_MESSAGE_SENT` | contact form sent to the owner | `ContactForm` |
 | `search` | `Search` | — | search submitted (home hero, filter change) | `HeroSearchForm`, `SearchFilter` |
 | `view_listing` | `ViewContent` | — | listing page viewed | `listings/[id]/page.tsx` |
 | `view_seller_landing` | — (custom) | — | seller landing page loaded | `sell/page.tsx` |
@@ -121,9 +121,8 @@ Read it with `getAttribution(readConsent())`, e.g. to save it with a new account
 **Meta**
 1. Events Manager → create a Pixel → `NEXT_PUBLIC_META_PIXEL_ID`.
 2. Verify the `maroclist.com` domain (Business Settings → Brand safety → Domains).
-3. Both `listing_posted` and `message_sent` send **Lead**. To optimise seller campaigns on posted
-   listings only, create a Custom Conversion on the Lead event with "URL contains `/post`"
-   (`listing_posted` fires on the post pages, `message_sent` on listing pages).
+3. Only `listing_posted` sends **Lead** (buyer messages send `Contact` since Nov 2026), so seller
+   campaigns can optimise on the standard Lead event directly, with no Custom Conversion needed.
 
 Then on Vercel: add the variables to Production (and Preview if wanted) and redeploy.
 

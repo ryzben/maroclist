@@ -26,7 +26,7 @@ export const EVENTS = {
   listing_posted: { meta: "Lead", gads: "LISTING_POSTED", utm: true }, // main conversion
   whatsapp_click: { meta: "Contact", gads: "WHATSAPP_CLICK" },
   show_number: { meta: "Contact", gads: "SHOW_NUMBER" },
-  message_sent: { meta: "Lead", gads: "MESSAGE_SENT" },
+  message_sent: { meta: "Contact", gads: "MESSAGE_SENT" }, // Lead is reserved for listing_posted
   search: { meta: "Search" },
   view_listing: { meta: "ViewContent" },
   view_seller_landing: {},
@@ -82,7 +82,8 @@ export function analyticsConfig(): AnalyticsConfig {
   return {
     // NEXT_PUBLIC_GA_ID is the old name, still honoured
     ga4Id: v(process.env.NEXT_PUBLIC_GA4_ID) || v(process.env.NEXT_PUBLIC_GA_ID),
-    gadsId: v(process.env.NEXT_PUBLIC_GADS_ID),
+    // NEXT_PUBLIC_GOOGLE_ADS_ID is accepted as an alias
+    gadsId: v(process.env.NEXT_PUBLIC_GADS_ID) || v(process.env.NEXT_PUBLIC_GOOGLE_ADS_ID),
     gadsLabels: {
       SIGN_UP: v(process.env.NEXT_PUBLIC_GADS_LABEL_SIGN_UP),
       LISTING_POSTED: v(process.env.NEXT_PUBLIC_GADS_LABEL_LISTING_POSTED),
