@@ -14,32 +14,21 @@ export interface PostWizardState {
   floor: string;
   description: string;
   highlight: string;
-  images: File[];
   contactPhone: string;
 }
 
+/**
+ * Inserts the listing. Photos are already in Storage by now (uploaded as they were picked, see
+ * src/hooks/usePhotoUploads.ts); `imageUrls` are their public URLs, first one = cover.
+ */
 export async function publishListing(
   state: PostWizardState,
+  imageUrls: string[],
   { source = "wizard" }: { source?: "wizard" | "quick" } = {}
 ): Promise<{ id: string }> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Session expired — please log in again.");
   const userId = user.id;
-
-  // Upload images
-  const imageUrls: string[] = [];
-  for (const file of state.images) {
-    const ext = file.name.split(".").pop();
-    const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error: uploadErr } = await supabase.storage
-      .from("property-images")
-      .upload(path, file);
-    if (uploadErr) throw uploadErr;
-    const { data: { publicUrl } } = supabase.storage
-      .from("property-images")
-      .getPublicUrl(path);
-    imageUrls.push(publicUrl);
-  }
 
   // Stored titles are only used for search + emails; pages render listingTitle() per locale
   const titleFields = {
