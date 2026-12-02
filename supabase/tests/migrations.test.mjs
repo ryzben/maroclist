@@ -262,6 +262,34 @@ async function suite(setup) {
     Number(b.file_size_limit) === 20971520 && b.allowed_mime_types.includes("image/avif") && !b.allowed_mime_types.some((m) => /html|svg/.test(m)),
     JSON.stringify(b));
 
+  // ── Example listings: only admins / dashboard SQL control is_example (20261202) ──
+  for (let i = 1; i <= runs; i++) {
+    try { await db.exec(sql("supabase/migrations/20261202_example_listings.sql")); check(`apply 20261202 example listings (run ${i})`, true); }
+    catch (e) { check(`apply 20261202 example listings (run ${i})`, false, e.message); return results; }
+  }
+  const ex = await as(OWNER, `INSERT INTO public.properties (user_id, title, price, property_type, transaction_type, city, is_example)
+    VALUES ($1, 'T', 100, 'apartment', 'sale', 'casablanca', true) RETURNING id`, [OWNER]);
+  const exId = ex[0].id;
+  const isEx = async () => (await row(exId)).is_example;
+  check("example: owner insert with is_example=true → forced to false", (await isEx()) === false);
+  await as(OWNER, "UPDATE public.properties SET is_example = true WHERE id = $1 AND user_id = $2", [exId, OWNER]);
+  check("example: owner can't set is_example", (await isEx()) === false);
+  ret = await as(ADMIN, "UPDATE public.properties SET is_example = true WHERE id = $1 RETURNING is_example", [exId]);
+  check("example: admin can set is_example", ret[0]?.is_example === true && (await isEx()) === true);
+  await as(OWNER, "UPDATE public.properties SET is_example = false, price = 99 WHERE id = $1 AND user_id = $2", [exId, OWNER]);
+  p = await row(exId);
+  check("example: owner can't clear is_example (other edits still save)", p.is_example === true && Number(p.price) === 99);
+  ret = await as(ADMIN, "UPDATE public.properties SET is_example = false WHERE id = $1 RETURNING is_example", [exId]);
+  check("example: admin can clear is_example", ret[0]?.is_example === false);
+  await db.query("UPDATE public.properties SET is_example = true WHERE id = $1", [exId]);
+  check("example: dashboard SQL (no JWT) can set is_example", (await isEx()) === true);
+  const exIns = await db.query(`INSERT INTO public.properties (user_id, title, price, property_type, transaction_type, city, is_example)
+    VALUES ($1, 'T', 100, 'apartment', 'sale', 'casablanca', true) RETURNING is_example`, [OWNER]);
+  check("example: dashboard SQL insert keeps is_example=true", exIns.rows[0].is_example === true);
+  const col = (await db.query(`SELECT is_nullable, column_default FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='properties' AND column_name='is_example'`)).rows[0];
+  check("example: column NOT NULL DEFAULT false", col?.is_nullable === "NO" && col?.column_default === "false", JSON.stringify(col));
+
   return results;
 }
 

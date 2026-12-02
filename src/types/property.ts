@@ -113,6 +113,8 @@ export interface Property {
   is_featured: boolean;
   is_verified_partner?: boolean;
   partner_name?: string | null;
+  /** Placeholder listing (not for sale): labelled, can't be contacted, noindex. Only admins can set it. */
+  is_example?: boolean;
   source?: "wizard" | "quick" | "import";
   created_at: string;
   updated_at: string;
