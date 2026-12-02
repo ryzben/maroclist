@@ -53,6 +53,18 @@ describe("mapWithConcurrency", () => {
   it("handles an empty list", async () => {
     expect(await mapWithConcurrency([], 3, async () => 1)).toEqual([]);
   });
+  it("stops starting new tasks after the first failure", async () => {
+    const started: number[] = [];
+    const run = mapWithConcurrency([0, 1, 2, 3, 4, 5], 2, async (n) => {
+      started.push(n);
+      await new Promise((r) => setTimeout(r, n === 0 ? 5 : 20));
+      if (n === 0) throw new Error("first failed");
+      return n;
+    });
+    await expect(run).rejects.toThrow("first failed");
+    // 0 and 1 start together; 0 fails, so 2–5 are never started
+    expect(started).toEqual([0, 1]);
+  });
   it("rejects when a task fails", async () => {
     await expect(mapWithConcurrency([1, 2], 2, async (n) => { if (n === 2) throw new Error("boom"); return n; })).rejects.toThrow("boom");
   });

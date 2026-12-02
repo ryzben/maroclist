@@ -136,17 +136,24 @@ export function uploadWithProgress(
 
 /**
  * Runs `task` over `items` with at most `limit` running at once. Results keep the input order.
- * Rejects on the first failure (remaining tasks still settle, their results are dropped).
+ * On the first failure no new tasks are started; the ones already running finish, then it rejects with
+ * that first error. (So a failed save doesn't keep uploading the remaining photos into storage.)
  */
 export async function mapWithConcurrency<T, R>(items: T[], limit: number, task: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
+  let failure: { error: unknown } | null = null;
   async function worker() {
-    while (next < items.length) {
+    while (!failure && next < items.length) {
       const i = next++;
-      results[i] = await task(items[i], i);
+      try {
+        results[i] = await task(items[i], i);
+      } catch (error) {
+        failure ??= { error };
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(Math.max(1, limit), items.length) }, worker));
+  if (failure) throw (failure as { error: unknown }).error;
   return results;
 }
