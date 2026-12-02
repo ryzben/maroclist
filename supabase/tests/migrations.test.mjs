@@ -25,6 +25,8 @@ const SUPABASE_STUBS = `
   CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('request.jwt.claim.role', true), ''),
                     (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'))::text $$;
+  CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  INSERT INTO storage.buckets (id, name, public) VALUES ('property-images', 'property-images', true);
   CREATE TABLE storage.objects (id uuid DEFAULT gen_random_uuid() PRIMARY KEY, bucket_id text, name text, owner uuid);
   ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
   CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
@@ -32,7 +34,7 @@ const SUPABASE_STUBS = `
 `;
 const GRANTS = `
   GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated;
-  GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+  GRANT ALL ON ALL TABLES IN SCHEMA public, storage TO anon, authenticated;
   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, auth TO anon, authenticated;
 `;
 // Production's public.properties policies as reported (pg_policies). Bodies of the owner update/delete
@@ -56,6 +58,18 @@ const PROD_STATE = {
   present: ["is_featured", "is_verified_partner", "partner_name", "import_batch_id", "source", "updated_at"],
   missing: ["highlight", "updated_by"],
 };
+// Production's storage.objects policies as read from pg_policies on 2026-12-02 (schema.sql makes the
+// first three; the two duplicates were added in the dashboard). Bucket limits were both NULL.
+const PROD_STORAGE_POLICIES = `
+  CREATE POLICY "Authenticated users can upload images" ON storage.objects FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'property-images');
+  CREATE POLICY "Public can view property images" ON storage.objects FOR SELECT USING (bucket_id = 'property-images');
+`;
+const PROD_STORAGE_STATE = ["Auth users can upload images:INSERT", "Authenticated users can upload images:INSERT",
+  "Public can view property images:SELECT", "Public images are viewable:SELECT", "Users can delete own images:DELETE"];
+const storagePolicies = async (db) => (await db.query(`SELECT policyname || ':' || cmd AS p FROM pg_policies
+  WHERE schemaname='storage' AND tablename='objects' ORDER BY policyname`)).rows.map((r) => r.p);
+
 const inventory = async (db) => ({
   policies: (await db.query(`SELECT policyname FROM pg_policies WHERE schemaname='public' AND tablename='properties'
     ORDER BY policyname`)).rows.map((r) => r.policyname),
@@ -89,6 +103,8 @@ async function suite(setup) {
     } catch (e) { await db.exec("ROLLBACK"); throw e; }
   }
   const tryAs = async (...a) => { try { return { rows: await as(...a) }; } catch (e) { return { error: e.message }; } };
+  const upload = (uid, name, bucket = "property-images", role = "authenticated") =>
+    tryAs(uid, "INSERT INTO storage.objects (bucket_id, name, owner) VALUES ($1, $2, $3)", [bucket, name, uid], role);
   const row = async (id) => (await db.query("SELECT * FROM public.properties WHERE id = $1", [id])).rows[0];
   const note = (p) => !!p.updated_by && p.updated_by !== p.user_id; // same rule as /my-listings
   const newListing = (uid, owner = uid) => tryAs(uid, `INSERT INTO public.properties (user_id, title, price, property_type, transaction_type, city)
@@ -114,6 +130,13 @@ async function suite(setup) {
     const hole = await newListing(OTHER, OWNER);
     check("pre-migration: insert for someone else is allowed (the hole)", !!hole.rows, hole.error ?? "allowed");
     await db.exec("DELETE FROM public.properties");
+
+    await db.exec(PROD_STORAGE_POLICIES);
+    const sp = await storagePolicies(db);
+    check("prod state: 5 reported storage policies", JSON.stringify(sp) === JSON.stringify(PROD_STORAGE_STATE), sp.join(" | "));
+    const open = await upload(OTHER, `${OWNER}/x.jpg`);
+    check("pre-migration: upload into someone else's folder is allowed (the hole)", !open.error, open.error ?? "allowed");
+    await db.exec("DELETE FROM storage.objects");
   }
 
   const runs = setup === "production" ? 2 : 1;
@@ -209,6 +232,35 @@ async function suite(setup) {
   check("x. anon can't see an inactive listing", (await as(null, "SELECT id FROM public.properties WHERE id = $1", [id], "anon")).length === 0);
   ret = await as(ADMIN, "UPDATE public.properties SET price = 1250000 WHERE id = $1 RETURNING updated_by", [id]);
   check("x. admin edits inactive listing → note set", ret[0]?.updated_by === ADMIN);
+
+  // ── Storage: uploads only into your own folder (20261202) ──
+  for (let i = 1; i <= runs; i++) {
+    try { await db.exec(sql("supabase/migrations/20261202_storage_own_folder.sql")); check(`apply 20261202 (run ${i})`, true); }
+    catch (e) { check(`apply 20261202 (run ${i})`, false, e.message); return results; }
+  }
+  const sp = await storagePolicies(db);
+  const expectedStorage = setup === "production"
+    ? ["Public can view property images:SELECT", "Public images are viewable:SELECT", "Users can delete own images:DELETE", "Users upload to own folder:INSERT"]
+    : ["Public images are viewable:SELECT", "Users can delete own images:DELETE", "Users upload to own folder:INSERT"];
+  check("storage: one INSERT policy, read/delete untouched", JSON.stringify(sp) === JSON.stringify(expectedStorage), sp.join(" | "));
+  let u = await upload(OWNER, `${OWNER}/1-a.jpg`);
+  check("storage: owner uploads into own folder → allowed", !u.error, u.error ?? "ok");
+  u = await upload(OTHER, `${OWNER}/2-b.jpg`);
+  check("storage: upload into someone else's folder → rejected", !!u.error, u.error?.slice(0, 60) ?? "ALLOWED");
+  u = await upload(OTHER, "root.html");
+  check("storage: upload at bucket root (no folder) → rejected", !!u.error, u.error?.slice(0, 60) ?? "ALLOWED");
+  u = await upload(OWNER, `${OWNER}/3-c.jpg`, "other-bucket");
+  check("storage: upload to another bucket → rejected", !!u.error, u.error?.slice(0, 60) ?? "ALLOWED");
+  u = await upload(null, `${OWNER}/4-d.jpg`, "property-images", "anon");
+  check("storage: signed-out (anon role) upload → rejected", !!u.error, u.error?.slice(0, 60) ?? "ALLOWED");
+  u = await upload(ADMIN, `${OWNER}/import-5.jpg`);
+  check("storage: admin uploads into a user's folder (import) → allowed", !u.error, u.error ?? "ok");
+  const del = await as(OTHER, "DELETE FROM storage.objects WHERE name = $1 RETURNING id", [`${OWNER}/1-a.jpg`]);
+  check("storage: other user can't delete owner's photo", del.length === 0);
+  const b = (await db.query("SELECT file_size_limit, allowed_mime_types FROM storage.buckets WHERE id = 'property-images'")).rows[0];
+  check("storage: bucket capped at 20 MB, images only",
+    Number(b.file_size_limit) === 20971520 && b.allowed_mime_types.includes("image/avif") && !b.allowed_mime_types.some((m) => /html|svg/.test(m)),
+    JSON.stringify(b));
 
   return results;
 }
