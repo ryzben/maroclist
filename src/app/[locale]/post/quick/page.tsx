@@ -1,25 +1,24 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { Loader2, MessageCircle } from "lucide-react";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import SuccessScreen from "@/components/post/SuccessScreen";
 import CaptchaWidget, { useCaptcha } from "@/components/Captcha";
-import { isCaptchaError } from "@/lib/captcha";
-import { supabase } from "@/lib/supabase";
+import PhotoPicker, { MAX_PHOTOS } from "@/components/post/PhotoPicker";
+import { usePostSession } from "@/hooks/usePostSession";
+import { usePhotoUploads } from "@/hooks/usePhotoUploads";
 import { publishListing } from "@/lib/post";
 import { track } from "@/lib/analytics";
 import { findCity } from "@/lib/listingTitle";
 import { madToUsd, normalizePhone } from "@/lib/utils";
 import { CITIES, type City, type PropertyType, type TransactionType } from "@/types/property";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE = 10 * 1024 * 1024;
-const MAX_PHOTOS = 10;
+const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
 const QUICK_TYPES: PropertyType[] = ["apartment", "house", "villa", "land"];
 
 export default function QuickPostPage() {
@@ -39,7 +38,6 @@ function QuickPostForm() {
   const t = useTranslations();
   const router = useRouter();
   const params = useSearchParams();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const initialType = params.get("type") as PropertyType | null;
   const initialTx = params.get("tx") as TransactionType | null;
@@ -48,64 +46,58 @@ function QuickPostForm() {
   const [price, setPrice] = useState(() => params.get("price")?.replace(/\D/g, "") ?? "");
   const [propertyType, setPropertyType] = useState<PropertyType>(initialType && QUICK_TYPES.includes(initialType) ? initialType : "apartment");
   const [transactionType, setTransactionType] = useState<TransactionType>(initialTx === "rent" ? "rent" : "sale");
-  const [images, setImages] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [publishedId, setPublishedId] = useState<string | null>(null);
-  // Captcha is only needed for the anonymous sign-in, i.e. when there's no session yet (null = checking)
-  const [hasSession, setHasSession] = useState<boolean | null>(null);
+  // No account wall: without a session, an anonymous one (captcha-protected) satisfies RLS + storage.
+  // The seller can attach an email after publishing to keep managing the listing from other devices.
   const captcha = useCaptcha();
+  const { hasSession, ensure } = usePostSession(captcha);
+  const needsCheck = hasSession === false;
+
+  // Photos upload while the seller fills in the rest of the form
+  const uploads = usePhotoUploads({
+    max: MAX_PHOTOS,
+    getSession: async () => {
+      const r = await ensure();
+      if (r.ok) return r.session;
+      if (r.reason === "anonymous_disabled") router.push("/login?next=/post/quick");
+      return null;
+    },
+  });
+  const { pump } = uploads;
+  useEffect(() => {
+    if (captcha.ready) void pump();
+  }, [captcha.ready, pump]);
 
   useEffect(() => {
     track("post_start", { flow: "quick", prefilled: params.size > 0 });
-    supabase.auth.getSession().then(({ data }) => setHasSession(Boolean(data.session)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    const urls = images.map((f) => URL.createObjectURL(f));
-    // Object URLs are created and revoked in the same effect so none leak; state only mirrors them
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPreviews(urls);
-    return () => urls.forEach((u) => URL.revokeObjectURL(u));
-  }, [images]);
-
-  function addFiles(files: FileList | null) {
-    if (!files) return;
-    const ok = Array.from(files).filter((f) => ALLOWED_TYPES.includes(f.type) && f.size <= MAX_SIZE);
-    if (ok.length < files.length) setError(t("wizard.photoTypeError"));
-    setImages((prev) => [...prev, ...ok].slice(0, MAX_PHOTOS));
-  }
-
-  const missing = !phone || !city || !Number(price) || images.length === 0;
+  const photoCount = uploads.items.length;
+  const missing = !phone || !city || !Number(price) || photoCount === 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (missing) { setError(t("quickPost.missing")); return; }
     setSubmitting(true);
     setError("");
-    track("post_submit", { flow: "quick", photos: images.length });
+    track("post_submit", { flow: "quick", photos: photoCount });
     try {
-      // No account wall: an anonymous Supabase session satisfies RLS + storage policies.
-      // The seller can attach an email later to keep managing the listing from other devices.
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        if (!captcha.ready) {
-          setHasSession(false); // session may have expired since load: show the widget
-          setError(captcha.requiredMessage);
-          return;
-        }
-        const { error: anonErr } = await supabase.auth.signInAnonymously({ options: captcha.options });
-        if (anonErr && isCaptchaError(anonErr)) {
-          setError(captcha.errorMessage(anonErr));
-          return;
-        }
-        if (anonErr) {
-          // Anonymous sign-ins disabled in Supabase → fall back to the normal login
-          router.push("/login?next=/post/quick");
-          return;
-        }
+      const session = await ensure();
+      if (!session.ok) {
+        // Anonymous sign-ins disabled in Supabase → fall back to the normal login
+        if (session.reason === "anonymous_disabled") router.push("/login?next=/post/quick");
+        else setError(session.message);
+        return;
+      }
+      let imageUrls: string[];
+      try {
+        imageUrls = await uploads.finish();
+      } catch (err) {
+        setError(err instanceof Error && err.message === "NO_SESSION" ? captcha.requiredMessage : t("upload.failed"));
+        return;
       }
       const { id } = await publishListing(
         {
@@ -119,12 +111,12 @@ function QuickPostForm() {
           floor: "",
           description: "",
           highlight: "",
-          images,
           contactPhone: phone,
         },
+        imageUrls,
         { source: "quick" }
       );
-      track("listing_posted", { flow: "quick", listing_id: id, city, property_type: propertyType, transaction_type: transactionType, photos: images.length });
+      track("listing_posted", { flow: "quick", listing_id: id, city, property_type: propertyType, transaction_type: transactionType, photos: imageUrls.length });
       setPublishedId(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.error"));
@@ -191,32 +183,29 @@ function QuickPostForm() {
         {/* 4. Photos */}
         <div>
           <label className="label">{t("quickPost.photos")} *</label>
-          <div className="grid grid-cols-4 gap-2">
-            {previews.map((url, i) => (
-              <div key={url} className="relative aspect-square overflow-hidden rounded-xl">
-                <img src={url} alt="" className="h-full w-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
-                  className="absolute end-1 top-1 rounded-full bg-black/60 p-0.5 text-white"
-                  aria-label={t("common.removePhoto")}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-            {images.length < MAX_PHOTOS && (
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-gray-300 text-gray-400 transition hover:border-orange-400 hover:bg-orange-50"
-              >
-                <ImagePlus className="h-6 w-6" />
-                <span className="text-[10px] font-semibold">{images.length}/{MAX_PHOTOS}</span>
-              </button>
-            )}
-          </div>
-          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
+          {/* Security check first, so photos can start uploading as soon as they're picked */}
+          {needsCheck && <CaptchaWidget captcha={captcha} className="mb-3" />}
+          <PhotoPicker
+            items={uploads.items}
+            onAdd={uploads.add}
+            onRemove={uploads.remove}
+            onRetry={uploads.retryFailed}
+            overallProgress={uploads.overallProgress}
+            doneCount={uploads.doneCount}
+            waitingForCheck={needsCheck}
+          />
+          {WHATSAPP_NUMBER && (
+            <a
+              href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(t("sellerHero.whatsappMessage"))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track("whatsapp_seller_click", { placement: "quick_post" })}
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#128C7E] hover:underline"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              {t("quickPost.whatsappAlt")}
+            </a>
+          )}
         </div>
 
         {/* Optional, pre-selected */}
@@ -238,8 +227,6 @@ function QuickPostForm() {
           </div>
         </div>
 
-        {hasSession === false && <CaptchaWidget captcha={captcha} />}
-
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <p className="text-center text-xs text-gray-400">
@@ -257,6 +244,11 @@ function QuickPostForm() {
             >
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" />{t("wizard.publishing")}</> : t("quickPost.submit")}
             </button>
+            {submitting && uploads.busy && (
+              <p className="mt-1 text-center text-xs text-gray-500" aria-live="polite">
+                {t("upload.progress", { done: uploads.doneCount, total: photoCount })}
+              </p>
+            )}
           </div>
         </div>
       </form>

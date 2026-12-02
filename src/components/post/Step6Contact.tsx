@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import PhoneInput from "react-phone-number-input";
@@ -13,9 +13,13 @@ interface Step6Props {
   onSubmit: () => Promise<void>;
   onBack: () => void;
   isSubmitting: boolean;
+  /** Captcha widget, shown when there's no session yet. */
+  captchaSlot?: ReactNode;
+  /** Shown under the button while publishing, e.g. "Uploading photos 3/5". */
+  submittingNote?: string | null;
 }
 
-export default function Step6Contact({ contactPhone, onChange, onSubmit, onBack, isSubmitting }: Step6Props) {
+export default function Step6Contact({ contactPhone, onChange, onSubmit, onBack, isSubmitting, captchaSlot, submittingNote }: Step6Props) {
   const t = useTranslations();
   const [error, setError] = useState("");
 
@@ -57,6 +61,7 @@ export default function Step6Contact({ contactPhone, onChange, onSubmit, onBack,
         />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <p className="text-xs text-gray-400">{t("wizard.phoneNote")}</p>
+        {captchaSlot}
       </div>
 
       <button
@@ -73,6 +78,9 @@ export default function Step6Contact({ contactPhone, onChange, onSubmit, onBack,
           t("wizard.publish")
         )}
       </button>
+      {submittingNote && (
+        <p className="mt-2 text-center text-xs text-gray-500" aria-live="polite">{submittingNote}</p>
+      )}
     </StepWrapper>
   );
 }

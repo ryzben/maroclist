@@ -12,7 +12,12 @@ import Step4Details from "@/components/post/Step4Details";
 import Step5Photos from "@/components/post/Step5Photos";
 import Step6Contact from "@/components/post/Step6Contact";
 import SuccessScreen from "@/components/post/SuccessScreen";
+import CaptchaWidget, { useCaptcha } from "@/components/Captcha";
+import { MAX_PHOTOS } from "@/components/post/PhotoPicker";
+import { usePostSession } from "@/hooks/usePostSession";
+import { usePhotoUploads } from "@/hooks/usePhotoUploads";
 import { publishListing, type PostWizardState } from "@/lib/post";
+import { requireLoginToPost } from "@/lib/postAccess";
 import { track, type PostStep } from "@/lib/analytics";
 import { listingTitle } from "@/lib/listingTitle";
 import type { PropertyType, TransactionType, City } from "@/types/property";
@@ -28,7 +33,6 @@ const INITIAL: PostWizardState = {
   floor: "",
   description: "",
   highlight: "",
-  images: [],
   contactPhone: "",
 };
 
@@ -40,9 +44,14 @@ export default function PostPage() {
   const [state, setState] = useState<PostWizardState>(INITIAL);
   const [publishedId, setPublishedId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [authChecked, setAuthChecked] = useState(false);
+  // With the login switch off (default) anyone may start right away; see src/lib/postAccess.ts
+  const loginRequired = requireLoginToPost();
+  const [authChecked, setAuthChecked] = useState(!loginRequired);
+  const captcha = useCaptcha();
+  const { hasSession, ensure } = usePostSession(captcha);
 
   useEffect(() => {
+    if (!loginRequired) return;
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
         router.push("/login?next=/post");
@@ -50,7 +59,24 @@ export default function PostPage() {
       }
       setAuthChecked(true);
     });
-  }, [router]);
+  }, [router, loginRequired]);
+
+  // Photos upload as soon as they're picked, using the seller's session (or an anonymous one)
+  const uploads = usePhotoUploads({
+    max: MAX_PHOTOS,
+    getSession: async () => {
+      const r = await ensure();
+      if (r.ok) return r.session;
+      if (r.reason === "anonymous_disabled") router.push("/login?next=/post");
+      return null;
+    },
+  });
+  const { pump } = uploads;
+  // Captcha just solved → start the photos that were waiting for it
+  useEffect(() => {
+    if (captcha.ready) void pump();
+  }, [captcha.ready, pump]);
+  const needsCheck = hasSession === false;
 
   // Funnel: post_start once when step 1 first shows, then post_step_N each time a step is shown
   const started = useRef(false);
@@ -85,30 +111,41 @@ export default function PostPage() {
   function setDetail(field: "bedrooms" | "area" | "floor" | "description" | "highlight", value: string) {
     setState((prev) => ({ ...prev, [field]: value }));
   }
-  function setImages(images: File[]) {
-    setState((prev) => ({ ...prev, images }));
-  }
   function setPhone(contactPhone: string) {
     setState((prev) => ({ ...prev, contactPhone }));
   }
 
   async function handlePublish() {
     setIsSubmitting(true);
-    track("post_submit", { flow: "wizard", photos: state.images.length });
+    track("post_submit", { flow: "wizard", photos: uploads.items.length });
     try {
-      const { id } = await publishListing(state);
+      const session = await ensure();
+      if (!session.ok) {
+        if (session.reason === "anonymous_disabled") {
+          router.push("/login?next=/post");
+          return;
+        }
+        throw new Error(session.message);
+      }
+      let imageUrls: string[];
+      try {
+        imageUrls = await uploads.finish();
+      } catch (err) {
+        throw err instanceof Error && err.message === "NO_SESSION" ? new Error(captcha.requiredMessage) : err;
+      }
+      const { id } = await publishListing(state, imageUrls);
       track("listing_posted", {
         flow: "wizard",
         listing_id: id,
         city: state.city,
         property_type: state.propertyType,
         transaction_type: state.transactionType,
-        photos: state.images.length,
+        photos: imageUrls.length,
       });
       setPublishedId(id);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      if (/session expired|jwt|not authenticated|auth session missing/i.test(msg)) {
+      if (loginRequired && /session expired|jwt|not authenticated|auth session missing/i.test(msg)) {
         router.push("/login?next=/post");
         return;
       }
@@ -185,8 +222,9 @@ export default function PostPage() {
         )}
         {step === 5 && (
           <Step5Photos
-            images={state.images}
-            onChange={setImages}
+            uploads={uploads}
+            waitingForCheck={needsCheck}
+            captchaSlot={needsCheck ? <CaptchaWidget captcha={captcha} /> : null}
             onNext={next}
             onBack={back}
           />
@@ -198,6 +236,12 @@ export default function PostPage() {
             onSubmit={handlePublish}
             onBack={back}
             isSubmitting={isSubmitting}
+            captchaSlot={needsCheck ? <CaptchaWidget captcha={captcha} /> : null}
+            submittingNote={
+              isSubmitting && uploads.busy
+                ? t("upload.progress", { done: uploads.doneCount, total: uploads.items.length })
+                : null
+            }
           />
         )}
       </>

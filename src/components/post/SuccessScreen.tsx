@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CheckCircle, Share2, Pencil, Eye } from "lucide-react";
 import { track } from "@/lib/analytics";
+import SaveListingCard from "./SaveListingCard";
 
 interface SuccessScreenProps {
   listingId: string;
@@ -60,6 +61,9 @@ export default function SuccessScreen({ listingId }: SuccessScreenProps) {
           {t("wizard.copyLink")}
         </button>
       </div>
+
+      {/* No account yet: offer to save the listing to an email (optional) */}
+      <SaveListingCard listingId={listingId} />
 
       {/* Add details prompt */}
       <div className="mt-8 w-full max-w-sm rounded-2xl border border-orange-100 bg-orange-50 p-5 text-left">

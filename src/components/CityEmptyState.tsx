@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { PlusCircle, List } from "lucide-react";
 import AlertSignup from "@/components/AlertSignup";
 import type { CityKey } from "@/lib/cityData";
+import { postHref } from "@/lib/postAccess";
 
 interface CityEmptyStateProps {
   city: CityKey;
@@ -42,7 +43,7 @@ export default function CityEmptyState({
         <p className="mt-2 text-sm text-gray-500 max-w-sm">{t.subtitle}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/post"
+            href={postHref()}
             className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600"
           >
             <PlusCircle className="h-4 w-4" />
