@@ -70,7 +70,13 @@
     "copyLink": "Copier le lien",
     "linkCopied": "Copié !",
     "shareText": "Découvrez ce bien sur Maroclist :",
-    "verifiedPartner": "Partenaire vérifié"
+    "verifiedPartner": "Partenaire vérifié",
+    "exampleBadge": "Exemple",
+    "exampleTitle": "Annonce exemple — pas à vendre",
+    "exampleNotice": "Cette annonce montre à quoi ressemble une annonce sur Maroclist. Le bien n'est pas à vendre et le vendeur ne peut pas être contacté.",
+    "exampleCtaTitle": "Vous vendez un bien au Maroc ?",
+    "exampleCtaText": "Publiez votre annonce en 1 minute — gratuit, sans commission.",
+    "exampleCtaButton": "Publier une annonce gratuite"
   },
   "filter": {
     "title": "Filtrer",

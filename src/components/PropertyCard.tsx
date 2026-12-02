@@ -77,6 +77,11 @@ export default function PropertyCard({ property, hideDateAfterDays }: PropertyCa
               ★ {t("common.featured")}
             </span>
           )}
+          {property.is_example && (
+            <span className="badge bg-gray-900/80 text-white shadow-sm">
+              {t("property.exampleBadge")}
+            </span>
+          )}
         </div>
 
         {/* Property type pill */}

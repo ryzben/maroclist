@@ -47,16 +47,18 @@ export function generateStaticParams() {
 
 async function getCityListings(city: string, tx: CityPageTx) {
   const supabase = createSupabasePublicClient();
-  const { data, count } = await supabase
-    .from("properties")
-    .select("*", { count: "exact" })
-    .eq("is_active", true)
-    .eq("city", city)
-    .eq("transaction_type", tx)
-    .order("created_at", { ascending: false })
-    .limit(200);
+  const [{ data }, { count: realCount }] = await Promise.all([
+    supabase.from("properties").select("*")
+      .eq("is_active", true).eq("city", city).eq("transaction_type", tx)
+      .order("created_at", { ascending: false }).limit(200),
+    supabase.from("properties").select("id", { count: "exact", head: true })
+      .eq("is_active", true).eq("city", city).eq("transaction_type", tx).eq("is_example", false),
+  ]);
+  // Grid shows every active listing (examples carry a badge); market stats, the count and
+  // indexability only use real listings, so placeholders never make a page look stocked
   const rows = (data ?? []) as Property[];
-  return { rows, stats: computeCityStats(city, rows, count ?? rows.length) };
+  const realRows = rows.filter((p) => !p.is_example);
+  return { rows, stats: computeCityStats(city, realRows, realCount ?? realRows.length) };
 }
 
 async function resolve(params: CityPageProps["params"]) {
@@ -123,7 +125,8 @@ export default async function CityPage({ params }: CityPageProps) {
       "@type": "ItemList",
       name: copy.h1,
       numberOfItems: stats.count,
-      itemListElement: listings.map((p, i) => ({
+      // Placeholders stay in the grid but not in structured data
+      itemListElement: listings.filter((p) => !p.is_example).map((p, i) => ({
         "@type": "ListItem",
         position: i + 1,
         url: `${SITE_URL}/${locale}/listings/${p.id}`,

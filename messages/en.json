@@ -70,7 +70,13 @@
     "copyLink": "Copy link",
     "linkCopied": "Copied!",
     "shareText": "Check out this property on Maroclist:",
-    "verifiedPartner": "Verified Partner"
+    "verifiedPartner": "Verified Partner",
+    "exampleBadge": "Example",
+    "exampleTitle": "Example listing — not for sale",
+    "exampleNotice": "This listing shows what an ad on Maroclist looks like. The property is not for sale and the seller can't be contacted.",
+    "exampleCtaTitle": "Selling a property in Morocco?",
+    "exampleCtaText": "Post your own listing in 1 minute — free, no commission.",
+    "exampleCtaButton": "Post a free listing"
   },
   "filter": {
     "title": "Filter",

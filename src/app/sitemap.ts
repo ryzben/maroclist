@@ -37,7 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data: properties } = await supabase
     .from("properties")
     .select("id, city, transaction_type, updated_at")
-    .eq("is_active", true);
+    .eq("is_active", true)
+    .eq("is_example", false); // placeholders are noindex, and don't count as city inventory
 
   const listingEntries = (properties ?? []).flatMap((p) =>
     localized(() => `/listings/${p.id}`, { lastModified: new Date(p.updated_at), changeFrequency: "weekly", priority: 0.6 })

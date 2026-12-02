@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
   const since = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: alerts, error: alertsErr }, { data: listings, error: listingsErr }] = await Promise.all([
     db.from("listing_alerts").select("*").eq("is_active", true).not("email", "is", null),
-    db.from("properties").select("*").eq("is_active", true).gte("created_at", since).order("created_at", { ascending: false }),
+    db.from("properties").select("*").eq("is_active", true).eq("is_example", false).gte("created_at", since).order("created_at", { ascending: false }),
   ]);
   if (alertsErr || listingsErr) {
     return NextResponse.json({ error: alertsErr?.message ?? listingsErr?.message }, { status: 500 });

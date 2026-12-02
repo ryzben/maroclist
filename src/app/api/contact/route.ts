@@ -23,9 +23,13 @@ export async function POST(req: NextRequest) {
     // Fetch owner email server-side — never trust client-supplied email
     const { data: property } = await supabase
       .from("properties")
-      .select("contact_email, title")
+      .select("contact_email, title, is_example")
       .eq("id", propertyId)
       .single();
+    // Placeholder listings have no real seller (the page hides the form; this blocks direct calls)
+    if (property?.is_example) {
+      return NextResponse.json({ error: "This is an example listing and can't be contacted." }, { status: 400 });
+    }
     const ownerEmail = property?.contact_email ?? null;
     const propertyTitle = property?.title ?? "";
 

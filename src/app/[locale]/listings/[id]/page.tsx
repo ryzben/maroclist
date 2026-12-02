@@ -2,7 +2,8 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getLocale } from "next-intl/server";
-import { MapPin, BedDouble, Bath, Maximize2, Layers, Calendar, ShieldCheck, User, Tag, ArrowRight, BadgeCheck } from "lucide-react";
+import { MapPin, BedDouble, Bath, Maximize2, Layers, Calendar, ShieldCheck, User, Tag, ArrowRight, BadgeCheck, Info, PlusCircle } from "lucide-react";
+import { postHref } from "@/lib/postAccess";
 import { Link } from "@/i18n/navigation";
 import ShareBar from "@/components/ShareBar";
 import AlertSignup from "@/components/AlertSignup";
@@ -91,6 +92,8 @@ export async function generateMetadata({ params }: PropertyDetailPageProps): Pro
       // images come from ./opengraph-image.tsx (photo + MAD/USD price + city)
     },
     twitter: { card: "summary_large_image", title, description },
+    // Placeholder listings aren't real properties: keep them out of search results
+    ...(property.is_example ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -129,12 +132,14 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
     `${neighborhood ? neighborhood + ", " : ""}${formatLocation({ city: property.city }, "fr")}, Maroc`
   );
 
-  const jsonLd = listingJsonLd(property, locale, property.images ?? []);
+  const isExample = property.is_example === true;
+  // No RealEstateListing structured data for placeholders: they aren't for sale
+  const jsonLd = isExample ? null : listingJsonLd(property, locale, property.images ?? []);
   const trackParams = listingParams(property);
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />}
       <TrackEvent event="view_listing" params={trackParams} />
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -144,6 +149,16 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
           <div className="lg:col-span-2 space-y-6">
 
             <FeaturedToggle propertyId={property.id} initialFeatured={property.is_featured} />
+
+            {isExample && (
+              <div role="note" className="flex items-start gap-3 rounded-2xl border border-gray-300 bg-gray-50 p-4">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" />
+                <div>
+                  <p className="font-semibold text-gray-900">{t("property.exampleTitle")}</p>
+                  <p className="mt-1 text-sm text-gray-600">{t("property.exampleNotice")}</p>
+                </div>
+              </div>
+            )}
 
             {/* Image gallery */}
             {property.images?.length > 0 ? (
@@ -316,7 +331,21 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
 
           {/* ── Right column: seller + contact ── */}
           <div className="space-y-4">
-
+            {isExample ? (
+              // Placeholder: no seller, phone or contact form — invite visitors to post instead
+              <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5 shadow-sm">
+                <p className="text-lg font-bold text-gray-900">{t("property.exampleCtaTitle")}</p>
+                <p className="mt-1.5 text-sm text-gray-600">{t("property.exampleCtaText")}</p>
+                <Link
+                  href={postHref()}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-orange-600 active:scale-95"
+                >
+                  <PlusCircle className="h-5 w-5" />
+                  {t("property.exampleCtaButton")}
+                </Link>
+              </div>
+            ) : (
+            <>
             {/* Seller identity card */}
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-3">
@@ -368,6 +397,8 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
               <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400" />
               <span>{t("property.trustNotice")}</span>
             </div>
+            </>
+            )}
           </div>
         </div>
 
