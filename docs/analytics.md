@@ -40,7 +40,7 @@ Google Ads' `send_to: 'AW-123456789/AbC-D_efG'`.
 
 Funnel / diagnostic events (GA4, and Meta as custom events; never ad conversions):
 `post_start`, `post_step_1`…`post_step_6`, `post_submit`, `call_click` (tapping the revealed number),
-`share_whatsapp`, `alert_signup`, `whatsapp_seller_click` (home hero "send by WhatsApp").
+`share_whatsapp`, `alert_signup`, `whatsapp_seller_click` (home hero "send by WhatsApp"; `placement: quick_post` for the "send us your photos" link on the quick form).
 
 Renamed in Nov 2026: `post_published` → `listing_posted`, `whatsapp_buyer_click` → `whatsapp_click`,
 `contact_phone` → `show_number` (reveal) / `call_click` (call). `alert_signup` is no longer a Meta `Lead`.

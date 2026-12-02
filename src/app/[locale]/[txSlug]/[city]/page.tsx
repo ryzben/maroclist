@@ -28,6 +28,7 @@ import {
 } from "@/lib/seo";
 import type { Metadata } from "next";
 import type { Property } from "@/types/property";
+import { postHref } from "@/lib/postAccess";
 
 // Re-generate at most hourly; priority cities are pre-rendered at build, the rest on first visit
 export const revalidate = 3600;
@@ -194,7 +195,7 @@ export default async function CityPage({ params }: CityPageProps) {
           <section className="mt-10 rounded-2xl border border-dashed border-gray-200 bg-gray-50 px-6 py-12 text-center">
             <p className="font-semibold text-gray-900">{t("cityEmpty.title", { city: label })}</p>
             <p className="mt-1 text-sm text-gray-500">{t("cityEmpty.subtitle")}</p>
-            <Link href="/post" className="btn-primary mt-5 inline-flex">{t("cityEmpty.postCta")}</Link>
+            <Link href={postHref()} className="btn-primary mt-5 inline-flex">{t("cityEmpty.postCta")}</Link>
           </section>
         )}
 
