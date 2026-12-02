@@ -14,6 +14,8 @@ import { CITIES, PROPERTY_TYPES, type PropertyType, type TransactionType } from 
 import { listingTitle } from "@/lib/listingTitle";
 import { normalizePhone } from "@/lib/utils";
 import { sanitizeHighlight } from "@/lib/highlight";
+import { PHOTO_ALLOWED_TYPES, PHOTO_MAX_SOURCE_SIZE } from "@/components/post/PhotoPicker";
+import { PHOTO_BUCKET, UPLOAD_CONCURRENCY, compressImage, extensionFor, mapWithConcurrency, photoPath } from "@/lib/photoUpload";
 
 interface FormState {
   title: string;
@@ -51,6 +53,8 @@ export default function EditListingPage({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Photos uploaded so far while saving (null = not uploading)
+  const [uploadedCount, setUploadedCount] = useState<number | null>(null);
   // Owner edits their own listing; admins may edit anyone's (RLS enforces the same rule server-side)
   const [isOwner, setIsOwner] = useState(true);
   const initialHighlight = useRef<string | null>(null);
@@ -126,7 +130,13 @@ export default function EditListingPage({
 
   function handleNewImages(e: React.ChangeEvent<HTMLInputElement>) {
     const remaining = 10 - existingImages.length - newFiles.length;
-    const files = Array.from(e.target.files ?? []).slice(0, remaining);
+    const picked = Array.from(e.target.files ?? []);
+    const valid = picked.filter((f) => PHOTO_ALLOWED_TYPES.includes(f.type) && f.size <= PHOTO_MAX_SOURCE_SIZE);
+    if (valid.length < picked.length) {
+      setError(picked.some((f) => !PHOTO_ALLOWED_TYPES.includes(f.type)) ? t("wizard.photoTypeError") : t("wizard.photoSizeError"));
+    }
+    e.target.value = ""; // allow re-picking the same photo after removing it
+    const files = valid.slice(0, remaining);
     setNewFiles((prev) => [...prev, ...files]);
     setNewPreviews((prev) => [...prev, ...files.map((f) => URL.createObjectURL(f))]);
   }
@@ -148,19 +158,23 @@ export default function EditListingPage({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push("/login"); return; }
 
-      const uploadedUrls: string[] = [];
-      for (const file of newFiles) {
-        const ext = file.name.split(".").pop();
-        const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      // Same fast path as the post forms: shrink in the browser, then upload 3 at a time (order kept).
+      // Compression runs one photo at a time — decoding several 12 MP photos at once can crash low-end phones.
+      let compressQueue = Promise.resolve();
+      let done = 0;
+      setUploadedCount(newFiles.length ? 0 : null);
+      const uploadedUrls = await mapWithConcurrency(newFiles, UPLOAD_CONCURRENCY, async (file) => {
+        const compressed = compressQueue.then(() => compressImage(file));
+        compressQueue = compressed.then(() => undefined, () => undefined);
+        const body = await compressed;
+        const path = photoPath(user.id, extensionFor(body, file.name));
         const { error: uploadError } = await supabase.storage
-          .from("property-images")
-          .upload(path, file);
+          .from(PHOTO_BUCKET)
+          .upload(path, body, { contentType: body.type || file.type });
         if (uploadError) throw uploadError;
-        const { data: { publicUrl } } = supabase.storage
-          .from("property-images")
-          .getPublicUrl(path);
-        uploadedUrls.push(publicUrl);
-      }
+        setUploadedCount(++done);
+        return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+      });
 
       // Titles are always regenerated from structured fields so they never mix languages
       const titleFields = {
@@ -213,6 +227,7 @@ export default function EditListingPage({
       }
       setError(msg || t("common.error"));
     } finally {
+      setUploadedCount(null);
       setSaving(false);
     }
   }
@@ -434,7 +449,11 @@ export default function EditListingPage({
               {t("filter.reset") /* "Cancel" equivalent */}
             </button>
             <button type="submit" disabled={saving} className="btn-primary flex-1 py-3 text-base">
-              {saving ? t("common.loading") : t("post.saveChanges")}
+              {saving
+                ? uploadedCount !== null && newFiles.length > 0
+                  ? t("upload.progress", { done: uploadedCount, total: newFiles.length })
+                  : t("common.loading")
+                : t("post.saveChanges")}
             </button>
           </div>
         </form>

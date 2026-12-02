@@ -16,6 +16,7 @@ import { sortByCompleteness } from "@/lib/listingQuality";
 import { SHOW_COUNT_MIN, CITY_COUNT_MIN, LATEST_DATE_MAX_DAYS, featuredFirst } from "@/lib/inventory";
 import { localeAlternates, cityPagePath } from "@/lib/seo";
 import type { Metadata } from "next";
+import { postHref, requireLoginToPost } from "@/lib/postAccess";
 
 export async function generateMetadata({
   params,
@@ -288,18 +289,21 @@ function CTABanner() {
         </ul>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
-            href="/post"
+            href={postHref()}
             className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-8 py-3 font-semibold text-white shadow-lg shadow-orange-900/30 transition hover:bg-orange-400 active:scale-95"
           >
             {t("home.ctaPost")}
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link
-            href="/post/quick"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-3 font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
-          >
-            {t("quickPost.cta")}
-          </Link>
+          {/* With the login switch off, the main button already opens the quick form */}
+          {requireLoginToPost() && (
+            <Link
+              href="/post/quick"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-3 font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+            >
+              {t("quickPost.cta")}
+            </Link>
+          )}
           <Link
             href="/listings"
             className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-3 font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"

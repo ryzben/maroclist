@@ -431,7 +431,7 @@
     "addPhotos": "Tap to add photos",
     "photoLimit": "Maximum {max} photos",
     "photoTypeError": "Unsupported format. Use JPEG, PNG or WebP.",
-    "photoSizeError": "File too large. Maximum 10 MB.",
+    "photoSizeError": "File too large. Maximum 20 MB.",
     "continueWithPhotos": "{count, plural, one {Continue with # photo} other {Continue with # photos}}",
     "addAtLeastOne": "Add at least 1 photo",
     "phonePlaceholder": "6XX XXX XXX",
@@ -536,7 +536,8 @@
     "submit": "Publish for free",
     "fullFormHint": "Want to add more details now?",
     "fullFormLink": "Use the full form",
-    "cta": "Quick post (1 min)"
+    "cta": "Quick post (1 min)",
+    "whatsappAlt": "Prefer WhatsApp? Send us your photos and we’ll post it for you"
   },
   "alerts": {
     "title": "Alert me when new listings match",
@@ -587,5 +588,23 @@
   },
   "footer": {
     "credit": "Platform developed by Xenova Studio · RFALA Groupe"
+  },
+  "upload": {
+    "waitingForCheck": "Your photos will start uploading once the security check is done.",
+    "progressLabel": "Photo upload progress",
+    "allDone": "All photos uploaded ✓",
+    "progress": "Uploading photos… {done}/{total}",
+    "failedRetry": "Some photos didn’t upload. Try again",
+    "failed": "Some photos didn’t upload. Check your connection and tap Publish again."
+  },
+  "saveListing": {
+    "title": "Save your listing to edit it later",
+    "desc": "Optional — your listing is already live. Add your email to edit or remove it from any phone or computer.",
+    "emailPlaceholder": "Your email",
+    "submit": "Save",
+    "sent": "Check your inbox: tap the link to confirm, then choose a password.",
+    "whatsapp": "No email? Ask us on WhatsApp",
+    "whatsappMessage": "Salam, I just posted listing {id} on Maroclist. Can you help me manage it?",
+    "skip": "Not now"
   }
 }

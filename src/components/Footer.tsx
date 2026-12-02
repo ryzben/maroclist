@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CookieSettingsButton } from "@/components/ConsentBanner";
+import { postHref } from "@/lib/postAccess";
 
 function l(locale: string, en: string, fr: string, ar: string) {
   if (locale === "ar") return ar;
@@ -26,7 +27,7 @@ export default function Footer() {
       { href: "/listings?property_type=new_build", label: l(locale, "New builds", "Programmes neufs", "مشاريع جديدة") },
     ],
     account: [
-      { href: "/post", label: l(locale, "Post a listing", "Déposer une annonce", "أضف إعلاناً") },
+      { href: postHref(), label: l(locale, "Post a listing", "Déposer une annonce", "أضف إعلاناً") },
       { href: "/login", label: l(locale, "Log in", "Connexion", "تسجيل الدخول") },
       { href: "/signup", label: l(locale, "Sign up", "Inscription", "إنشاء حساب") },
     ],

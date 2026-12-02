@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import type { User } from "@supabase/supabase-js";
+import { postHref } from "@/lib/postAccess";
 
 export default function Navbar() {
   const t = useTranslations("nav");
@@ -131,7 +132,7 @@ export default function Navbar() {
 
             {/* Post ad CTA */}
             <Link
-              href="/post"
+              href={postHref()}
               className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-orange-200 transition hover:bg-orange-600 active:scale-95"
             >
               <PlusCircle className="h-4 w-4" />
@@ -199,7 +200,7 @@ export default function Navbar() {
                 </Link>
               )}
 
-              <Link href="/post" onClick={() => setMobileOpen(false)} className="btn-primary justify-start">
+              <Link href={postHref()} onClick={() => setMobileOpen(false)} className="btn-primary justify-start">
                 <PlusCircle className="h-4 w-4" />
                 {t("post")}
               </Link>

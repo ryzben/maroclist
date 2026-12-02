@@ -11,7 +11,8 @@ Every Supabase Auth call that Supabase checks for a captcha sends `options.captc
 | `/login` | `signInWithPassword` |
 | `/signup` | `signUp` |
 | `/forgot-password` | `resetPasswordForEmail` |
-| `/post/quick` | `signInAnonymously` (widget shown only when the visitor has no session yet) |
+| `/post/quick` | `signInAnonymously` (widget shown above the photos, only when the visitor has no session yet) |
+| `/post` (when `NEXT_PUBLIC_REQUIRE_LOGIN_TO_POST` is off) | `signInAnonymously` (widget on the photo and phone steps, only when the visitor has no session yet) |
 
 - The widget renders only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set. Empty = no widget, no token, auth works as before. This is what keeps local dev and previews working **while captcha is off in Supabase**.
 - Tokens are single-use and expire after 5 minutes. After any failed auth call the widget resets and gets a new one; expired tokens refresh on their own.

@@ -431,7 +431,7 @@
     "addPhotos": "Appuyer pour ajouter des photos",
     "photoLimit": "Maximum {max} photos",
     "photoTypeError": "Format non supporté. Utilisez JPEG, PNG ou WebP.",
-    "photoSizeError": "Fichier trop volumineux. Maximum 10 Mo.",
+    "photoSizeError": "Fichier trop volumineux. Maximum 20 Mo.",
     "continueWithPhotos": "{count, plural, one {Continuer avec # photo} other {Continuer avec # photos}}",
     "addAtLeastOne": "Ajoutez au moins 1 photo",
     "phonePlaceholder": "6XX XXX XXX",
@@ -536,7 +536,8 @@
     "submit": "Publier gratuitement",
     "fullFormHint": "Vous voulez ajouter plus de détails ?",
     "fullFormLink": "Formulaire complet",
-    "cta": "Annonce express (1 min)"
+    "cta": "Annonce express (1 min)",
+    "whatsappAlt": "Vous préférez WhatsApp ? Envoyez-nous vos photos et nous publions l’annonce pour vous"
   },
   "alerts": {
     "title": "Alertez-moi des nouvelles annonces",
@@ -587,5 +588,23 @@
   },
   "footer": {
     "credit": "Plateforme développée par Xenova Studio · RFALA Groupe"
+  },
+  "upload": {
+    "waitingForCheck": "Vos photos commenceront à s’envoyer dès que la vérification de sécurité sera faite.",
+    "progressLabel": "Progression de l’envoi des photos",
+    "allDone": "Toutes les photos sont envoyées ✓",
+    "progress": "Envoi des photos… {done}/{total}",
+    "failedRetry": "Certaines photos n’ont pas été envoyées. Réessayer",
+    "failed": "Certaines photos n’ont pas été envoyées. Vérifiez votre connexion et appuyez de nouveau sur Publier."
+  },
+  "saveListing": {
+    "title": "Enregistrez votre annonce pour la modifier plus tard",
+    "desc": "Facultatif — votre annonce est déjà en ligne. Ajoutez votre e-mail pour la modifier ou la supprimer depuis n’importe quel téléphone ou ordinateur.",
+    "emailPlaceholder": "Votre e-mail",
+    "submit": "Enregistrer",
+    "sent": "Consultez votre boîte mail : touchez le lien pour confirmer, puis choisissez un mot de passe.",
+    "whatsapp": "Pas d’e-mail ? Écrivez-nous sur WhatsApp",
+    "whatsappMessage": "Salam, je viens de publier l’annonce {id} sur Maroclist. Pouvez-vous m’aider à la gérer ?",
+    "skip": "Plus tard"
   }
 }

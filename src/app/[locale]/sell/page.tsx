@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import TrackEvent from "@/components/TrackEvent";
 import type { Metadata } from "next";
+import { postHref, requireLoginToPost } from "@/lib/postAccess";
 
 export async function generateMetadata({
   params,
@@ -48,18 +49,21 @@ function HeroSection() {
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link
-            href="/post"
+            href={postHref()}
             className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-8 py-4 text-base font-bold text-white shadow-lg shadow-orange-900/30 transition hover:bg-orange-400 active:scale-95"
           >
             <PlusCircle className="h-5 w-5" />
             {t("cta")}
           </Link>
-          <Link
-            href="/post/quick"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
-          >
-            {tq("cta")}
-          </Link>
+          {/* With the login switch off, the main button already opens the quick form */}
+          {requireLoginToPost() && (
+            <Link
+              href="/post/quick"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
+            >
+              {tq("cta")}
+            </Link>
+          )}
         </div>
         {/* Free reassurance */}
         <p className="mt-5 text-sm text-white/50">
@@ -109,7 +113,7 @@ function HowItWorksSection() {
 
         <div className="mt-12 text-center">
           <Link
-            href="/post"
+            href={postHref()}
             className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-8 py-3.5 font-semibold text-white shadow-md shadow-orange-200 transition hover:bg-orange-600 active:scale-95"
           >
             {t("cta")}
@@ -163,7 +167,7 @@ function FinalCTASection() {
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t("finalTitle")}</h2>
         <p className="mt-4 text-lg text-orange-100 max-w-xl mx-auto">{t("finalDesc")}</p>
         <Link
-          href="/post"
+          href={postHref()}
           className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-8 py-4 text-base font-bold text-orange-600 shadow-lg transition hover:bg-orange-50 active:scale-95"
         >
           <PlusCircle className="h-5 w-5" />
