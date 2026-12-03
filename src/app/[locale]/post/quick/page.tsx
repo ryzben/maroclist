@@ -162,6 +162,7 @@ function QuickPostForm() {
             <option value="">{t("quickPost.chooseCity")}</option>
             {CITIES.map((c) => <option key={c} value={c}>{t(`cities.${c}`)}</option>)}
           </select>
+          {city !== "other" && <p className="mt-1 text-xs text-gray-500">{t("quickPost.cityNotListed")}</p>}
           {city === "other" && (
             <input
               autoFocus

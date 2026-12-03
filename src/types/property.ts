@@ -85,6 +85,41 @@ export type City =
   | "azrou"
   | "drargua"
   | "azilal"
+  | "demnate"
+  | "tinghir"
+  | "zagora"
+  | "taounate"
+  | "azemmour"
+  | "saidia"
+  | "sidiifni"
+  | "tafraout"
+  | "chichaoua"
+  | "tahannaout"
+  | "elhajeb"
+  | "imzouren"
+  | "driouch"
+  | "jerada"
+  | "figuig"
+  | "boujdour"
+  | "smara"
+  | "tata"
+  | "moulaybousselham"
+  | "mehdia"
+  | "tamesna"
+  | "ainaouda"
+  | "biougra"
+  | "aitbaha"
+  | "taghazout"
+  | "mirleft"
+  | "oualidia"
+  | "kelaatmgouna"
+  | "boulemane"
+  | "sidiallalbahraoui"
+  | "kasbatadla"
+  | "ouaouizeght"
+  | "zaio"
+  | "ahfir"
+  | "bouarfa"
   | "other";
 
 export interface Property {
@@ -221,5 +256,40 @@ export const CITIES: City[] = [
   "azrou",
   "drargua",
   "azilal",
+  "demnate",
+  "tinghir",
+  "zagora",
+  "taounate",
+  "azemmour",
+  "saidia",
+  "sidiifni",
+  "tafraout",
+  "chichaoua",
+  "tahannaout",
+  "elhajeb",
+  "imzouren",
+  "driouch",
+  "jerada",
+  "figuig",
+  "boujdour",
+  "smara",
+  "tata",
+  "moulaybousselham",
+  "mehdia",
+  "tamesna",
+  "ainaouda",
+  "biougra",
+  "aitbaha",
+  "taghazout",
+  "mirleft",
+  "oualidia",
+  "kelaatmgouna",
+  "boulemane",
+  "sidiallalbahraoui",
+  "kasbatadla",
+  "ouaouizeght",
+  "zaio",
+  "ahfir",
+  "bouarfa",
   "other",
 ];
