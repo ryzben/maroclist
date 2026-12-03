@@ -23,6 +23,11 @@ CREATE POLICY "Users can update own profile"
   ON public.profiles FOR UPDATE USING (auth.uid() = id);
 
 -- Auto-create profile on signup
+-- PRODUCTION DIFFERS: there, handle_new_user() inserts into public.user_profiles (id, email, full_name),
+-- not public.profiles, and never blocks a sign-up; a second trigger, on_auth_user_email_changed, keeps
+-- user_profiles.email in sync. user_profiles isn't defined in this file. Production's live version is in
+-- supabase/migrations/20261203_guest_signup_profile.sql — read that before changing either trigger.
+-- (The app itself reads public.profiles for seller names and profile pages.)
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN

@@ -290,6 +290,36 @@ async function suite(setup) {
     WHERE table_schema='public' AND table_name='properties' AND column_name='is_example'`)).rows[0];
   check("example: column NOT NULL DEFAULT false", col?.is_nullable === "NO" && col?.column_default === "false", JSON.stringify(col));
 
+  // ── Guest sign-up profile (20261203). user_profiles exists only in production (not in schema.sql),
+  //    so this runs on the production setup, starting from its pre-hotfix shape (email NOT NULL) ──
+  if (setup === "production") {
+    await db.exec(`CREATE TABLE public.user_profiles (id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+      email text NOT NULL UNIQUE, full_name text, user_type text, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now())`);
+    await db.exec(`CREATE OR REPLACE FUNCTION public.handle_new_user() RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+      BEGIN INSERT INTO public.user_profiles (id, email, full_name) VALUES (new.id, new.email, new.raw_user_meta_data->>'full_name'); RETURN new; END; $$`);
+    const G1 = "44444444-4444-4444-4444-444444444444", G2 = "55555555-5555-5555-5555-555555555555", G3 = "66666666-6666-6666-6666-666666666666";
+    let g = await db.query(`INSERT INTO auth.users (id, email) VALUES ('${G1}', NULL)`).then(() => null, (e) => e.message);
+    check("pre-hotfix: guest sign-up (no email) fails (the bug)", !!g, g ?? "succeeded");
+    for (let i = 1; i <= 2; i++) {
+      try { await db.exec(sql("supabase/migrations/20261203_guest_signup_profile.sql")); check(`apply 20261203 (run ${i})`, true); }
+      catch (e) { check(`apply 20261203 (run ${i})`, false, e.message); return results; }
+    }
+    const prof = async (id) => (await db.query("SELECT email FROM public.user_profiles WHERE id = $1", [id])).rows[0];
+    g = await db.query(`INSERT INTO auth.users (id, email) VALUES ('${G1}', NULL)`).then(() => null, (e) => e.message);
+    check("guest sign-up (no email) → succeeds, profile with NULL email", !g && (await prof(G1))?.email === null, g ?? JSON.stringify(await prof(G1)));
+    await db.query(`INSERT INTO auth.users (id, email) VALUES ('${G2}', '')`);
+    check("empty-string email → stored as NULL", (await prof(G2))?.email === null);
+    await db.query(`UPDATE auth.users SET email = 'guest@x' WHERE id = '${G1}'`);
+    check("guest saves an email → copied to user_profiles", (await prof(G1))?.email === "guest@x");
+    await db.query(`DELETE FROM public.user_profiles WHERE id = '${G2}'`);
+    await db.query(`UPDATE auth.users SET email = 'g2@x' WHERE id = '${G2}'`);
+    check("email change with no profile row → row created", (await prof(G2))?.email === "g2@x");
+    g = await db.query(`INSERT INTO auth.users (id, email) VALUES ('${G3}', 'guest@x')`).then(() => null, (e) => e.message);
+    check("profile insert error (duplicate email) doesn't block sign-up", !g && !(await prof(G3)), g ?? "ok, no profile row");
+    await db.query(`UPDATE auth.users SET raw_user_meta_data = '{"x":1}' WHERE id = '${G1}'`);
+    check("non-email update leaves profile alone", (await prof(G1))?.email === "guest@x");
+  }
+
   return results;
 }
 
