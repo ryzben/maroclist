@@ -39,7 +39,13 @@ export default function Step2City({
   function handleSelectCity(c: City) {
     onChange(c);
     setQuery("");
-    if (hasNeighborhoods(c)) {
+    if (c === "other") {
+      // "Autre": go straight to a box for the town or village name (saved as the neighbourhood)
+      setShowOtherInput(true);
+      setOtherText("");
+      setOtherError(null);
+      setPhase("neighborhood");
+    } else if (hasNeighborhoods(c)) {
       setShowOtherInput(false);
       setOtherText("");
       setPhase("neighborhood");
@@ -77,19 +83,21 @@ export default function Step2City({
     onNext();
   }
 
-  if (phase === "neighborhood" && city && hasNeighborhoods(city)) {
-    const neighborhoods = CITY_DATA[city].neighborhoods.filter((n) =>
-      n.toLowerCase().includes(query.toLowerCase())
-    );
+  if (phase === "neighborhood" && city && (hasNeighborhoods(city) || city === "other")) {
+    const isOther = city === "other";
+    const neighborhoods = hasNeighborhoods(city)
+      ? CITY_DATA[city].neighborhoods.filter((n) => n.toLowerCase().includes(query.toLowerCase()))
+      : [];
 
     return (
       <StepWrapper
         step={2}
         totalSteps={6}
-        title={t("wizard.neighborhoodTitle")}
-        subtitle={t("wizard.neighborhoodSubtitle")}
+        title={isOther ? t("wizard.otherPlaceTitle") : t("wizard.neighborhoodTitle")}
+        subtitle={isOther ? undefined : t("wizard.neighborhoodSubtitle")}
         onBack={() => setPhase("city")}
       >
+        {!isOther && (
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
@@ -100,6 +108,7 @@ export default function Step2City({
             className="input pl-9"
           />
         </div>
+        )}
 
         <div className="flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white divide-y divide-gray-100">
           {neighborhoods.map((n) => (
@@ -126,7 +135,7 @@ export default function Step2City({
                 value={otherText}
                 onChange={(e) => { setOtherText(e.target.value); setOtherError(null); }}
                 aria-invalid={!!otherError}
-                placeholder={t("wizard.neighborhoodOtherPlaceholder")}
+                placeholder={isOther ? t("quickPost.otherPlacePlaceholder") : t("wizard.neighborhoodOtherPlaceholder")}
                 className="input flex-1"
                 onKeyDown={(e) => e.key === "Enter" && handleOtherSubmit()}
               />

@@ -259,6 +259,7 @@
     "midelt": "Midelt",
     "azrou": "Azrou",
     "drargua": "Drargua",
+    "azilal": "Azilal",
     "other": "Other"
   },
   "common": {
@@ -462,7 +463,8 @@
     "suggestedTitleHint": "Generated from the type, neighborhood and city — translated for each language.",
     "highlightLabel": "Highlight (optional)",
     "highlightPlaceholder": "E.g. Sea view, 5 min from the beach",
-    "highlightHint": "A short line shown under the title — 60 characters max."
+    "highlightHint": "A short line shown under the title — 60 characters max.",
+    "otherPlaceTitle": "Type the name of the town or village"
   },
   "cityEmpty": {
     "title": "Real estate in {city} — No listings yet",
@@ -543,7 +545,9 @@
     "fullFormHint": "Want to add more details now?",
     "fullFormLink": "Use the full form",
     "cta": "Quick post (1 min)",
-    "whatsappAlt": "Prefer WhatsApp? Send us your photos and we’ll post it for you"
+    "whatsappAlt": "Prefer WhatsApp? Send us your photos and we’ll post it for you",
+    "otherPlace": "Town or village",
+    "otherPlacePlaceholder": "e.g. Ouaouizeght"
   },
   "alerts": {
     "title": "Alert me when new listings match",

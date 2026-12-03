@@ -259,6 +259,7 @@
     "midelt": "Midelt",
     "azrou": "Azrou",
     "drargua": "Drargua",
+    "azilal": "Azilal",
     "other": "Autre"
   },
   "common": {
@@ -462,7 +463,8 @@
     "suggestedTitleHint": "Généré automatiquement à partir du type, du quartier et de la ville — traduit pour chaque langue.",
     "highlightLabel": "Point fort (facultatif)",
     "highlightPlaceholder": "Ex. : Vue mer, à 5 min de la plage",
-    "highlightHint": "Une courte phrase affichée sous le titre — 60 caractères max."
+    "highlightHint": "Une courte phrase affichée sous le titre — 60 caractères max.",
+    "otherPlaceTitle": "Saisissez le nom de la ville ou du village"
   },
   "cityEmpty": {
     "title": "Immobilier à {city} — Aucune annonce pour le moment",
@@ -543,7 +545,9 @@
     "fullFormHint": "Vous voulez ajouter plus de détails ?",
     "fullFormLink": "Formulaire complet",
     "cta": "Annonce express (1 min)",
-    "whatsappAlt": "Vous préférez WhatsApp ? Envoyez-nous vos photos et nous publions l’annonce pour vous"
+    "whatsappAlt": "Vous préférez WhatsApp ? Envoyez-nous vos photos et nous publions l’annonce pour vous",
+    "otherPlace": "Ville ou village",
+    "otherPlacePlaceholder": "ex. Ouaouizeght"
   },
   "alerts": {
     "title": "Alertez-moi des nouvelles annonces",

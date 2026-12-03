@@ -84,6 +84,7 @@ export type City =
   | "midelt"
   | "azrou"
   | "drargua"
+  | "azilal"
   | "other";
 
 export interface Property {
@@ -219,5 +220,6 @@ export const CITIES: City[] = [
   "midelt",
   "azrou",
   "drargua",
+  "azilal",
   "other",
 ];
