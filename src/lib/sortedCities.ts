@@ -25,7 +25,7 @@ export function foldForSearch(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-/** True when the city label contains the search query, ignoring accents and case. */
+/** True when a city or neighbourhood label contains the search query, ignoring accents and case. */
 export function cityMatchesQuery(label: string, query: string): boolean {
   return foldForSearch(label).includes(foldForSearch(query.trim()));
 }
