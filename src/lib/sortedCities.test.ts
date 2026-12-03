@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fr from "../../messages/fr.json";
 import ar from "../../messages/ar.json";
 import { CITIES } from "@/types/property";
-import { PINNED_CITIES, sortedCities } from "./sortedCities";
+import { PINNED_CITIES, cityMatchesQuery, foldForSearch, sortedCities } from "./sortedCities";
 
 const tFor = (messages: { cities: Record<string, string> }) => (key: string) =>
   messages.cities[key.replace(/^cities\./, "")] ?? key;
@@ -40,4 +40,24 @@ it("ignores accents in French (Béni Mellal sits among the B's)", () => {
   expect(b.length).toBeGreaterThan(0);
   const idx = b.map((l) => list.indexOf(l));
   expect(Math.max(...idx) - Math.min(...idx)).toBe(b.length - 1);
+});
+
+describe("city search ignores accents and case", () => {
+  const t = tFor(fr);
+  const search = (q: string) => sortedCities(t, "fr").map(t).filter((label) => cityMatchesQuery(label, q));
+
+  it('"beni" finds Béni Mellal and Béni Ansar', () => {
+    expect(search("beni")).toEqual(expect.arrayContaining(["Béni Mellal", "Béni Ansar"]));
+  });
+  it('"fes" finds Fès', () => {
+    expect(search("fes")).toContain("Fès");
+  });
+  it('"KENITRA" finds Kénitra', () => {
+    expect(search("KENITRA")).toContain("Kénitra");
+  });
+  it("leaves Arabic as typed (hamza is not stripped)", () => {
+    expect(foldForSearch("أكادير")).toBe("أكادير".normalize("NFD"));
+    expect(cityMatchesQuery("أكادير", "أكا")).toBe(true);
+    expect(cityMatchesQuery("بني ملال", "بني")).toBe(true);
+  });
 });
