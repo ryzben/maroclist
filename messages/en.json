@@ -499,7 +499,9 @@
     "highlightLabel": "Highlight (optional)",
     "highlightPlaceholder": "E.g. Sea view, 5 min from the beach",
     "highlightHint": "A short line shown under the title — 60 characters max.",
-    "otherPlaceTitle": "Type the name of the town or village"
+    "otherPlaceTitle": "Type the name of the town or village",
+    "otherPlaceIsCity": "“{name}” is in the city list: pick it directly.",
+    "otherPlaceOtherCity": "That’s a neighbourhood of {city}: pick {city} from the list."
   },
   "cityEmpty": {
     "title": "Real estate in {city} — No listings yet",

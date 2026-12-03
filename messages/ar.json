@@ -499,7 +499,9 @@
     "highlightLabel": "ميزة بارزة (اختياري)",
     "highlightPlaceholder": "مثال: إطلالة على البحر، 5 دقائق من الشاطئ",
     "highlightHint": "جملة قصيرة تظهر تحت العنوان — 60 حرفاً كحد أقصى.",
-    "otherPlaceTitle": "اكتب اسم المدينة أو القرية"
+    "otherPlaceTitle": "اكتب اسم المدينة أو القرية",
+    "otherPlaceIsCity": "«{name}» موجودة في قائمة المدن: اخترها مباشرة.",
+    "otherPlaceOtherCity": "هذا حي في {city}: اختر {city} من القائمة."
   },
   "cityEmpty": {
     "title": "عقارات في {city} — لا توجد إعلانات حالياً",

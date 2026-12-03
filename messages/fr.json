@@ -499,7 +499,9 @@
     "highlightLabel": "Point fort (facultatif)",
     "highlightPlaceholder": "Ex. : Vue mer, à 5 min de la plage",
     "highlightHint": "Une courte phrase affichée sous le titre — 60 caractères max.",
-    "otherPlaceTitle": "Saisissez le nom de la ville ou du village"
+    "otherPlaceTitle": "Saisissez le nom de la ville ou du village",
+    "otherPlaceIsCity": "« {name} » est dans la liste des villes : choisissez-la directement.",
+    "otherPlaceOtherCity": "C’est un quartier de {city} : choisissez {city} dans la liste."
   },
   "cityEmpty": {
     "title": "Immobilier à {city} — Aucune annonce pour le moment",
