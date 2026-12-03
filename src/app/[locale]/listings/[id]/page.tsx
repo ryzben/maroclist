@@ -2,7 +2,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getLocale } from "next-intl/server";
-import { MapPin, BedDouble, Bath, Maximize2, Layers, Calendar, ShieldCheck, User, Tag, ArrowRight, BadgeCheck, Info, PlusCircle } from "lucide-react";
+import { MapPin, BedDouble, Bath, Maximize2, Layers, Calendar, ShieldCheck, User, Tag, ArrowRight, BadgeCheck, Info, PlusCircle, Pencil } from "lucide-react";
 import { postHref } from "@/lib/postAccess";
 import { Link } from "@/i18n/navigation";
 import ShareBar from "@/components/ShareBar";
@@ -133,6 +133,10 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
   );
 
   const isExample = property.is_example === true;
+  // "Edit my listing": only for the owner (anonymous guests included). Example listings only for an admin owner;
+  // is_admin() is checked only in that case, so ordinary visitors cost no extra query
+  const isOwner = !!user && user.id === property.user_id;
+  const showEdit = isOwner && (!isExample || (await supabase.rpc("is_admin")).data === true);
   // No RealEstateListing structured data for placeholders: they aren't for sale
   const jsonLd = isExample ? null : listingJsonLd(property, locale, property.images ?? []);
   const trackParams = listingParams(property);
@@ -147,6 +151,16 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
 
           {/* ── Left column: images + details ── */}
           <div className="lg:col-span-2 space-y-6">
+
+            {showEdit && (
+              <Link
+                href={`/my-listings/${property.id}/edit`}
+                className="inline-flex items-center gap-2 rounded-xl border border-orange-300 bg-white px-4 py-2.5 text-sm font-semibold text-orange-600 shadow-sm transition hover:bg-orange-50"
+              >
+                <Pencil className="h-4 w-4" />
+                {t("property.editMyListing")}
+              </Link>
+            )}
 
             <FeaturedToggle propertyId={property.id} initialFeatured={property.is_featured} />
 

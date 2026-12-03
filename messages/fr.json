@@ -76,7 +76,8 @@
     "exampleNotice": "Cette annonce montre à quoi ressemble une annonce sur Maroclist. Le bien n'est pas à vendre et le vendeur ne peut pas être contacté.",
     "exampleCtaTitle": "Vous vendez un bien au Maroc ?",
     "exampleCtaText": "Publiez votre annonce en 1 minute — gratuit, sans commission.",
-    "exampleCtaButton": "Publier une annonce gratuite"
+    "exampleCtaButton": "Publier une annonce gratuite",
+    "editMyListing": "Modifier mon annonce"
   },
   "filter": {
     "title": "Filtrer",

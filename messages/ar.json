@@ -76,7 +76,8 @@
     "exampleNotice": "يوضح هذا الإعلان شكل الإعلانات على Maroclist. العقار ليس للبيع ولا يمكن التواصل مع البائع.",
     "exampleCtaTitle": "هل تبيع عقاراً في المغرب؟",
     "exampleCtaText": "انشر إعلانك في دقيقة واحدة — مجاناً وبدون عمولة.",
-    "exampleCtaButton": "انشر إعلاناً مجانياً"
+    "exampleCtaButton": "انشر إعلاناً مجانياً",
+    "editMyListing": "تعديل إعلاني"
   },
   "filter": {
     "title": "تصفية",

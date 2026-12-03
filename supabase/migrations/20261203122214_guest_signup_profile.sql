@@ -1,20 +1,3 @@
--- Guest sign-up hotfix, 2026-12-03. Already applied in production (schema_migrations version 20261203122214);
--- the SQL below is that migration's text exactly, as stored in supabase_migrations.schema_migrations.
---
--- Problem: anonymous (guest) sign-ins failed with "Database error saving new user". The on_auth_user_created
--- trigger runs handle_new_user(), which inserted into public.user_profiles, whose email column was NOT NULL;
--- guests have no email, so the insert failed and Supabase Auth rolled back the whole sign-up.
---
--- Fix:
---   * user_profiles.email is nullable
---   * handle_new_user() stores NULL for a missing/empty email and never blocks a sign-up (errors become warnings)
---   * new trigger on_auth_user_email_changed: when a guest later saves an email (SaveListingCard → updateUser),
---     sync_user_profile_email() copies it into user_profiles (also never blocks)
---
--- Note: production's handle_new_user() writes to public.user_profiles, not public.profiles as in schema.sql.
--- user_profiles exists only in production (it isn't in schema.sql), so this file can't run on a fresh database
--- built from schema.sql alone. Idempotent on production: safe to run more than once.
-
 ALTER TABLE public.user_profiles ALTER COLUMN email DROP NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()

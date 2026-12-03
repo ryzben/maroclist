@@ -301,7 +301,7 @@ async function suite(setup) {
     let g = await db.query(`INSERT INTO auth.users (id, email) VALUES ('${G1}', NULL)`).then(() => null, (e) => e.message);
     check("pre-hotfix: guest sign-up (no email) fails (the bug)", !!g, g ?? "succeeded");
     for (let i = 1; i <= 2; i++) {
-      try { await db.exec(sql("supabase/migrations/20261203_guest_signup_profile.sql")); check(`apply 20261203 (run ${i})`, true); }
+      try { await db.exec(sql("supabase/migrations/20261203122214_guest_signup_profile.sql")); check(`apply 20261203 (run ${i})`, true); }
       catch (e) { check(`apply 20261203 (run ${i})`, false, e.message); return results; }
     }
     const prof = async (id) => (await db.query("SELECT email FROM public.user_profiles WHERE id = $1", [id])).rows[0];

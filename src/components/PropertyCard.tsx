@@ -35,6 +35,7 @@ export default function PropertyCard({ property, hideDateAfterDays }: PropertyCa
   const location = formatLocation(property, locale);
   const mainImage = property.images?.[0] ? imgCard(property.images[0]) : null;
   const showDate = hideDateAfterDays == null || isWithinDays(property.created_at, hideDateAfterDays);
+  const hasStats = Boolean(property.bedrooms || property.bathrooms || property.area_sqm);
 
   return (
     <Link href={`/listings/${property.id}`} className="group block overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card transition-all duration-200 hover:-translate-y-1 hover:shadow-card-hover">
@@ -137,8 +138,9 @@ export default function PropertyCard({ property, hideDateAfterDays }: PropertyCa
           </span>
         </div>
 
-        {/* Stats row */}
-        {(property.bedrooms || property.bathrooms || property.area_sqm) && (
+        {/* Stats row. Also rendered when only the date is shown: quick-post listings often have no
+            bedrooms/bathrooms/area, and their date used to disappear with the empty row */}
+        {(hasStats || showDate) && (
           <div className="mt-3 flex items-center gap-3 border-t border-gray-100 pt-3">
             {property.bedrooms ? (
               <span className="flex items-center gap-1 text-xs text-gray-500">

@@ -76,7 +76,8 @@
     "exampleNotice": "This listing shows what an ad on Maroclist looks like. The property is not for sale and the seller can't be contacted.",
     "exampleCtaTitle": "Selling a property in Morocco?",
     "exampleCtaText": "Post your own listing in 1 minute — free, no commission.",
-    "exampleCtaButton": "Post a free listing"
+    "exampleCtaButton": "Post a free listing",
+    "editMyListing": "Edit my listing"
   },
   "filter": {
     "title": "Filter",
