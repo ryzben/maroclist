@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import StepWrapper from "./StepWrapper";
 import { CITIES, type City } from "@/types/property";
-import { sortedCities } from "@/lib/sortedCities";
+import { cityMatchesQuery, sortedCities } from "@/lib/sortedCities";
 import { CITY_DATA, type CityKey } from "@/lib/cityData";
 import { neighborhoodError } from "@/lib/listingTitle";
 
@@ -179,9 +179,9 @@ export default function Step2City({
     );
   }
 
-  // Pinned big cities first, the rest A→Z in the current language, "Autre" last; search filters that order
+  // Pinned big cities first, the rest A→Z in the current language, "Autre" last; search (accents ignored) filters that order
   const filtered = sortedCities(t, locale).filter((c) =>
-    t(`cities.${c}`).toLowerCase().includes(query.toLowerCase())
+    cityMatchesQuery(t(`cities.${c}`), query)
   );
 
   return (
