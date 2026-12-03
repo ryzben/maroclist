@@ -14,7 +14,7 @@ import { usePostSession } from "@/hooks/usePostSession";
 import { usePhotoUploads } from "@/hooks/usePhotoUploads";
 import { publishListing } from "@/lib/post";
 import { track } from "@/lib/analytics";
-import { findCity } from "@/lib/listingTitle";
+import { findCity, neighborhoodError } from "@/lib/listingTitle";
 import { madToUsd, normalizePhone } from "@/lib/utils";
 import { CITIES, type City, type PropertyType, type TransactionType } from "@/types/property";
 
@@ -45,6 +45,7 @@ function QuickPostForm() {
   const [city, setCity] = useState<City | "">(() => (findCity(params.get("city") ?? "") as City | null) ?? "");
   // Town or village typed when the city is "Autre" (saved as the neighbourhood)
   const [otherPlace, setOtherPlace] = useState("");
+  const [otherPlaceError, setOtherPlaceError] = useState<string | null>(null);
   const [price, setPrice] = useState(() => params.get("price")?.replace(/\D/g, "") ?? "");
   const [propertyType, setPropertyType] = useState<PropertyType>(initialType && QUICK_TYPES.includes(initialType) ? initialType : "apartment");
   const [transactionType, setTransactionType] = useState<TransactionType>(initialTx === "rent" ? "rent" : "sale");
@@ -83,6 +84,17 @@ function QuickPostForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (missing) { setError(t("quickPost.missing")); return; }
+    // Same check as the wizard: the town typed under "Autre" must not be a listed city or a known neighbourhood
+    if (city === "other") {
+      const err = neighborhoodError(city, otherPlace);
+      if (err) {
+        const label = (CITIES as string[]).includes(err.city) ? t(`cities.${err.city}`) : err.city;
+        setOtherPlaceError(err.kind === "isCity"
+          ? t("wizard.otherPlaceIsCity", { name: label })
+          : t("wizard.otherPlaceOtherCity", { city: label }));
+        return;
+      }
+    }
     setSubmitting(true);
     setError("");
     track("post_submit", { flow: "quick", photos: photoCount });
@@ -158,7 +170,7 @@ function QuickPostForm() {
         {/* 2. City */}
         <div>
           <label className="label">{t("post.city")} *</label>
-          <select value={city} onChange={(e) => setCity(e.target.value as City)} className="input text-base">
+          <select value={city} onChange={(e) => { setCity(e.target.value as City); setOtherPlaceError(null); }} className="input text-base">
             <option value="">{t("quickPost.chooseCity")}</option>
             {CITIES.map((c) => <option key={c} value={c}>{t(`cities.${c}`)}</option>)}
           </select>
@@ -167,13 +179,15 @@ function QuickPostForm() {
             <input
               autoFocus
               value={otherPlace}
-              onChange={(e) => { setOtherPlace(e.target.value); setError(""); }}
+              onChange={(e) => { setOtherPlace(e.target.value); setOtherPlaceError(null); setError(""); }}
               maxLength={80}
               aria-label={t("quickPost.otherPlace")}
+              aria-invalid={!!otherPlaceError}
               placeholder={t("quickPost.otherPlacePlaceholder")}
               className="input mt-2 text-base"
             />
           )}
+          {city === "other" && otherPlaceError && <p role="alert" className="mt-1 text-sm text-red-600">{otherPlaceError}</p>}
         </div>
 
         {/* 3. Price */}
