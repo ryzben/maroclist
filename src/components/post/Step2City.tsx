@@ -216,6 +216,7 @@ export default function Step2City({
           </button>
         ))}
       </div>
+      <p className="mt-3 text-center text-xs text-gray-500">{t("quickPost.cityNotListed")}</p>
     </StepWrapper>
   );
 }
