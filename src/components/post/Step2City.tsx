@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import StepWrapper from "./StepWrapper";
 import { CITIES, type City } from "@/types/property";
-import { cityMatchesQuery, sortedCities } from "@/lib/sortedCities";
+import { rankBySearch, sortedCities } from "@/lib/sortedCities";
 import { CITY_DATA, type CityKey } from "@/lib/cityData";
 import { neighborhoodError } from "@/lib/listingTitle";
 
@@ -90,7 +90,7 @@ export default function Step2City({
   if (phase === "neighborhood" && city && (hasNeighborhoods(city) || city === "other")) {
     const isOther = city === "other";
     const neighborhoods = hasNeighborhoods(city)
-      ? CITY_DATA[city].neighborhoods.filter((n) => cityMatchesQuery(n, query)) // "gueliz" finds Guéliz
+      ? rankBySearch(CITY_DATA[city].neighborhoods, (n) => n, query) // "gueliz" finds Guéliz; starts-with first
       : [];
 
     return (
@@ -179,10 +179,9 @@ export default function Step2City({
     );
   }
 
-  // Pinned big cities first, the rest A→Z in the current language, "Autre" last; search (accents ignored) filters that order
-  const filtered = sortedCities(t, locale).filter((c) =>
-    cityMatchesQuery(t(`cities.${c}`), query)
-  );
+  // Pinned big cities first, the rest A→Z in the current language, "Autre" last. Search (accents ignored)
+  // puts names with a word starting with the query first, then names that only contain it, each in that order
+  const filtered = rankBySearch(sortedCities(t, locale), (c) => t(`cities.${c}`), query);
 
   return (
     <StepWrapper

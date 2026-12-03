@@ -3,7 +3,7 @@ import fr from "../../messages/fr.json";
 import ar from "../../messages/ar.json";
 import { CITIES } from "@/types/property";
 import { CITY_DATA } from "@/lib/cityData";
-import { PINNED_CITIES, cityMatchesQuery, foldForSearch, sortedCities } from "./sortedCities";
+import { PINNED_CITIES, cityMatchesQuery, foldForSearch, rankBySearch, sortedCities } from "./sortedCities";
 
 const tFor = (messages: { cities: Record<string, string> }) => (key: string) =>
   messages.cities[key.replace(/^cities\./, "")] ?? key;
@@ -75,5 +75,39 @@ describe("neighbourhood search ignores accents and case", () => {
   });
   it("an exact accented query still matches", () => {
     expect(search("Guéliz")).toContain("Guéliz");
+  });
+});
+
+describe("search ranking: starts-with first, then contains", () => {
+  const t = tFor(fr);
+  const rank = (q: string) => rankBySearch(sortedCities(t, "fr"), (c) => t(`cities.${c}`), q).map((c) => t(`cities.${c}`));
+
+  it('"ka": Kasba Tadla and Sidi Kacem before Berkane and Bouznika', () => {
+    const r = rank("ka");
+    for (const s of ["Kasba Tadla", "Sidi Kacem"])
+      for (const c of ["Berkane", "Bouznika"]) expect(r.indexOf(s)).toBeLessThan(r.indexOf(c));
+    expect(r.indexOf("Kasba Tadla")).toBeGreaterThanOrEqual(0);
+    expect(r.indexOf("Bouznika")).toBeGreaterThanOrEqual(0);
+  });
+
+  it("keeps the current order inside each group (big cities first, then A→Z)", () => {
+    const r = rank("ra");
+    // Rabat starts with "ra"; Marrakech (pinned) only contains it and leads the second group
+    expect(r[0]).toBe("Rabat");
+    const second = r.filter((l) => !foldForSearch(l).split(/[\s\-'’]+/).some((w) => w.startsWith("ra")));
+    expect(second[0]).toBe("Marrakech");
+    const rest = second.slice(1).filter((l) => !["Tanger", "Fès", "Agadir", "Meknès", "Kénitra"].includes(l));
+    const collator = new Intl.Collator("fr", { sensitivity: "base" });
+    for (let i = 1; i < rest.length; i++) expect(collator.compare(rest[i - 1], rest[i])).toBeLessThanOrEqual(0);
+  });
+
+  it("ignores accents and case, and returns everything for an empty query", () => {
+    expect(rank("KEN")[0]).toBe("Kénitra");
+    expect(rank("  ")).toHaveLength(CITIES.length);
+  });
+
+  it("works for neighbourhoods too", () => {
+    const r = rankBySearch(CITY_DATA.marrakech.neighborhoods, (n) => n, "med");
+    expect(r[0]).toBe("Médina");
   });
 });
