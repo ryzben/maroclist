@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Loader2, MessageCircle } from "lucide-react";
@@ -16,6 +16,7 @@ import { publishListing } from "@/lib/post";
 import { track } from "@/lib/analytics";
 import { findCity, neighborhoodError } from "@/lib/listingTitle";
 import { madToUsd, normalizePhone } from "@/lib/utils";
+import { sortedCities } from "@/lib/sortedCities";
 import { CITIES, type City, type PropertyType, type TransactionType } from "@/types/property";
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
@@ -36,6 +37,7 @@ export default function QuickPostPage() {
  */
 function QuickPostForm() {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -77,6 +79,8 @@ function QuickPostForm() {
     track("post_start", { flow: "quick", prefilled: params.size > 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const cityOptions = useMemo(() => sortedCities(t, locale), [t, locale]);
 
   const photoCount = uploads.items.length;
   const missing = !phone || !city || (city === "other" && !otherPlace.trim()) || !Number(price) || photoCount === 0;
@@ -172,7 +176,7 @@ function QuickPostForm() {
           <label className="label">{t("post.city")} *</label>
           <select value={city} onChange={(e) => { setCity(e.target.value as City); setOtherPlaceError(null); }} className="input text-base">
             <option value="">{t("quickPost.chooseCity")}</option>
-            {CITIES.map((c) => <option key={c} value={c}>{t(`cities.${c}`)}</option>)}
+            {cityOptions.map((c) => <option key={c} value={c}>{t(`cities.${c}`)}</option>)}
           </select>
           {city !== "other" && <p className="mt-1 text-xs text-gray-500">{t("quickPost.cityNotListed")}</p>}
           {city === "other" && (

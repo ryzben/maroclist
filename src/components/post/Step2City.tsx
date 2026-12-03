@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import StepWrapper from "./StepWrapper";
 import { CITIES, type City } from "@/types/property";
+import { sortedCities } from "@/lib/sortedCities";
 import { CITY_DATA, type CityKey } from "@/lib/cityData";
 import { neighborhoodError } from "@/lib/listingTitle";
 
@@ -30,6 +31,7 @@ export default function Step2City({
   onBack,
 }: Step2Props) {
   const t = useTranslations();
+  const locale = useLocale();
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState<"city" | "neighborhood">("city");
   const [showOtherInput, setShowOtherInput] = useState(false);
@@ -177,7 +179,8 @@ export default function Step2City({
     );
   }
 
-  const filtered = CITIES.filter((c) =>
+  // Pinned big cities first, the rest A→Z in the current language, "Autre" last; search filters that order
+  const filtered = sortedCities(t, locale).filter((c) =>
     t(`cities.${c}`).toLowerCase().includes(query.toLowerCase())
   );
 
