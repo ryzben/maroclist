@@ -43,6 +43,8 @@ function QuickPostForm() {
   const initialTx = params.get("tx") as TransactionType | null;
   const [phone, setPhone] = useState(() => (params.get("phone") ? normalizePhone(params.get("phone")!) : ""));
   const [city, setCity] = useState<City | "">(() => (findCity(params.get("city") ?? "") as City | null) ?? "");
+  // Town or village typed when the city is "Autre" (saved as the neighbourhood)
+  const [otherPlace, setOtherPlace] = useState("");
   const [price, setPrice] = useState(() => params.get("price")?.replace(/\D/g, "") ?? "");
   const [propertyType, setPropertyType] = useState<PropertyType>(initialType && QUICK_TYPES.includes(initialType) ? initialType : "apartment");
   const [transactionType, setTransactionType] = useState<TransactionType>(initialTx === "rent" ? "rent" : "sale");
@@ -76,7 +78,7 @@ function QuickPostForm() {
   }, []);
 
   const photoCount = uploads.items.length;
-  const missing = !phone || !city || !Number(price) || photoCount === 0;
+  const missing = !phone || !city || (city === "other" && !otherPlace.trim()) || !Number(price) || photoCount === 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -104,7 +106,7 @@ function QuickPostForm() {
           propertyType,
           transactionType,
           city: city as City,
-          neighborhood: null,
+          neighborhood: city === "other" ? otherPlace.trim().slice(0, 80) || null : null,
           price,
           bedrooms: "",
           area: "",
@@ -160,6 +162,17 @@ function QuickPostForm() {
             <option value="">{t("quickPost.chooseCity")}</option>
             {CITIES.map((c) => <option key={c} value={c}>{t(`cities.${c}`)}</option>)}
           </select>
+          {city === "other" && (
+            <input
+              autoFocus
+              value={otherPlace}
+              onChange={(e) => { setOtherPlace(e.target.value); setError(""); }}
+              maxLength={80}
+              aria-label={t("quickPost.otherPlace")}
+              placeholder={t("quickPost.otherPlacePlaceholder")}
+              className="input mt-2 text-base"
+            />
+          )}
         </div>
 
         {/* 3. Price */}

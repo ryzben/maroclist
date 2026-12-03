@@ -14,14 +14,14 @@ interface ProfilePageProps {
 export async function generateMetadata({ params }: ProfilePageProps): Promise<Metadata> {
   const { userId, locale } = await params;
   const supabase = await createSupabaseServerClient();
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", userId)
-    .maybeSingle();
-  const t = await getTranslations({ locale, namespace: "profile" });
+  const [{ data: profile }, { count }] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+    supabase.from("properties").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("is_active", true),
+  ]);
+  const t = await getTranslations({ locale });
+  // Same rule as the page: a seller with listings but no profile row is a "Private seller", not "not found"
   return {
-    title: profile?.full_name ?? t("notFound"),
+    title: profile?.full_name ?? (count ? t("property.privateSeller") : t("profile.notFound")),
   };
 }
 
@@ -39,13 +39,17 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
       .order("created_at", { ascending: false }),
   ]);
 
-  if (!profile) notFound();
+  // Most sellers have no `profiles` row (sign-up fills user_profiles), so a seller with listings still gets a page
+  const rows = listings ?? [];
+  if (!profile && rows.length === 0) notFound();
 
   const t = await getTranslations();
 
-  const sellerName = profile.full_name ?? t("property.privateSeller");
+  const sellerName = profile?.full_name ?? t("property.privateSeller");
 
-  const memberSinceDate = new Date(profile.created_at).toLocaleDateString(
+  // Listings are newest first, so the last one is the earliest
+  const memberSince = profile?.created_at ?? rows[rows.length - 1].created_at;
+  const memberSinceDate = new Date(memberSince).toLocaleDateString(
     locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-FR" : "en-US",
     { month: "long", year: "numeric" }
   );
