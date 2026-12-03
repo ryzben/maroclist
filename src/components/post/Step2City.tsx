@@ -90,7 +90,7 @@ export default function Step2City({
   if (phase === "neighborhood" && city && (hasNeighborhoods(city) || city === "other")) {
     const isOther = city === "other";
     const neighborhoods = hasNeighborhoods(city)
-      ? CITY_DATA[city].neighborhoods.filter((n) => n.toLowerCase().includes(query.toLowerCase()))
+      ? CITY_DATA[city].neighborhoods.filter((n) => cityMatchesQuery(n, query)) // "gueliz" finds Guéliz
       : [];
 
     return (

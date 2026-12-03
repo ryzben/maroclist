@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fr from "../../messages/fr.json";
 import ar from "../../messages/ar.json";
 import { CITIES } from "@/types/property";
+import { CITY_DATA } from "@/lib/cityData";
 import { PINNED_CITIES, cityMatchesQuery, foldForSearch, sortedCities } from "./sortedCities";
 
 const tFor = (messages: { cities: Record<string, string> }) => (key: string) =>
@@ -59,5 +60,20 @@ describe("city search ignores accents and case", () => {
     expect(foldForSearch("أكادير")).toBe("أكادير".normalize("NFD"));
     expect(cityMatchesQuery("أكادير", "أكا")).toBe(true);
     expect(cityMatchesQuery("بني ملال", "بني")).toBe(true);
+  });
+});
+
+describe("neighbourhood search ignores accents and case", () => {
+  const marrakech = CITY_DATA.marrakech.neighborhoods;
+  const search = (q: string) => marrakech.filter((n) => cityMatchesQuery(n, q));
+
+  it('"gueliz" finds Guéliz', () => {
+    expect(search("gueliz")).toContain("Guéliz");
+  });
+  it('"MEDINA" finds Médina', () => {
+    expect(search("MEDINA")).toContain("Médina");
+  });
+  it("an exact accented query still matches", () => {
+    expect(search("Guéliz")).toContain("Guéliz");
   });
 });
