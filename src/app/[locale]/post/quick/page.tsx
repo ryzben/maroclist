@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -9,6 +9,7 @@ import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import SuccessScreen from "@/components/post/SuccessScreen";
 import CaptchaWidget, { useCaptcha } from "@/components/Captcha";
+import CityCombobox from "@/components/CityCombobox";
 import PhotoPicker, { MAX_PHOTOS } from "@/components/post/PhotoPicker";
 import { usePostSession } from "@/hooks/usePostSession";
 import { usePhotoUploads } from "@/hooks/usePhotoUploads";
@@ -16,7 +17,6 @@ import { publishListing } from "@/lib/post";
 import { track } from "@/lib/analytics";
 import { findCity, neighborhoodError } from "@/lib/listingTitle";
 import { madToUsd, normalizePhone } from "@/lib/utils";
-import { sortedCities } from "@/lib/sortedCities";
 import { CITIES, type City, type PropertyType, type TransactionType } from "@/types/property";
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
@@ -79,8 +79,6 @@ function QuickPostForm() {
     track("post_start", { flow: "quick", prefilled: params.size > 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const cityOptions = useMemo(() => sortedCities(t, locale), [t, locale]);
 
   const photoCount = uploads.items.length;
   const missing = !phone || !city || (city === "other" && !otherPlace.trim()) || !Number(price) || photoCount === 0;
@@ -173,11 +171,20 @@ function QuickPostForm() {
 
         {/* 2. City */}
         <div>
-          <label className="label">{t("post.city")} *</label>
-          <select value={city} onChange={(e) => { setCity(e.target.value as City); setOtherPlaceError(null); }} className="input text-base">
-            <option value="">{t("quickPost.chooseCity")}</option>
-            {cityOptions.map((c) => <option key={c} value={c}>{t(`cities.${c}`)}</option>)}
-          </select>
+          <label htmlFor="quick-city" className="label">{t("post.city")} *</label>
+          <CityCombobox
+            id="quick-city"
+            mode="post"
+            locale={locale}
+            value={city}
+            onChange={(c, typed) => {
+              setCity(c);
+              setOtherPlaceError(null);
+              // "Autre : Imlil" carries the typed town into the town field
+              if (c === "other" && typed) setOtherPlace(typed.slice(0, 80));
+            }}
+            inputClassName="text-base"
+          />
           {city !== "other" && <p className="mt-1 text-xs text-gray-500">{t("quickPost.cityNotListed")}</p>}
           {city === "other" && (
             <input

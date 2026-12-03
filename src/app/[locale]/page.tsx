@@ -128,7 +128,8 @@ function HeroSection({ listingsCount, sellerFirst }: { listingsCount: number; se
   const Heading = sellerFirst ? "h2" : "h1";
 
   return (
-    <section className="relative overflow-hidden pb-8 pt-12">
+    <section className="relative pb-8 pt-12">
+      {/* No overflow-hidden: the city search list drops below the hero */}
       {/* Background photo */}
       <div
         className="absolute inset-0 bg-cover bg-center"

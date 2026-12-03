@@ -34,6 +34,7 @@ export function cityMatchesQuery(label: string, query: string): boolean {
  * Search results in two groups: labels whose name or any word in it starts with the query
  * ("ka" → Kasba Tadla, Sidi Kacem), then labels that only contain it (Berkane, Bouznika).
  * Each group keeps the input order. Same accent and case rules as cityMatchesQuery.
+ * In Arabic a word also counts without its leading article "ال", so "رب" ranks الرباط first.
  */
 export function rankBySearch<T>(items: readonly T[], label: (item: T) => string, query: string): T[] {
   const q = foldForSearch(query.trim());
@@ -44,8 +45,15 @@ export function rankBySearch<T>(items: readonly T[], label: (item: T) => string,
     const l = foldForSearch(label(item));
     if (!l.includes(q)) continue;
     // Words split on spaces, hyphens and apostrophes ("Sidi Kacem", "Aït-Melloul", "M'diq")
-    if (l.startsWith(q) || l.split(/[\s\-'’]+/).some((w) => w.startsWith(q))) starts.push(item);
+    if (l.startsWith(q) || l.split(/[\s\-'’]+/).some((w) => wordStartsWith(w, q))) starts.push(item);
     else contains.push(item);
   }
   return [...starts, ...contains];
+}
+
+const ARABIC_ARTICLE = "ال";
+
+/** "الرباط" starts with "رب" too: the Arabic article is optional when matching the start of a word. */
+function wordStartsWith(word: string, q: string): boolean {
+  return word.startsWith(q) || (word.startsWith(ARABIC_ARTICLE) && word.slice(ARABIC_ARTICLE.length).startsWith(q));
 }

@@ -585,6 +585,7 @@
     "whatsappAlt": "Vous préférez WhatsApp ? Envoyez-nous vos photos et nous publions l’annonce pour vous",
     "otherPlace": "Ville ou village",
     "otherPlacePlaceholder": "ex. Imlil",
+    "otherTyped": "Autre : {name}",
     "cityNotListed": "Votre ville n'est pas dans la liste ? Choisissez « Autre » et écrivez son nom."
   },
   "alerts": {
