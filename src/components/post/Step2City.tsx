@@ -72,10 +72,12 @@ export default function Step2City({
     if (err) {
       const known = (CITIES as string[]).includes(err.city);
       const label = known ? t(`cities.${err.city}`) : err.city;
+      // "Autre" asks for a town or village, so it gets its own wording ("pick it from the list")
+      const isOther = city === "other";
       setOtherError(
         err.kind === "isCity"
-          ? t("wizard.neighborhoodIsCity", { name: label })
-          : t("wizard.neighborhoodOtherCity", { city: label })
+          ? t(isOther ? "wizard.otherPlaceIsCity" : "wizard.neighborhoodIsCity", { name: label })
+          : t(isOther ? "wizard.otherPlaceOtherCity" : "wizard.neighborhoodOtherCity", { city: label })
       );
       return;
     }
@@ -161,13 +163,16 @@ export default function Step2City({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleSkip}
-          className="mt-4 self-center text-sm font-medium text-gray-400 transition hover:text-gray-600 hover:underline"
-        >
-          {t("wizard.skipStep")}
-        </button>
+        {/* The town or village is required for "Autre", as in the quick form */}
+        {!isOther && (
+          <button
+            type="button"
+            onClick={handleSkip}
+            className="mt-4 self-center text-sm font-medium text-gray-400 transition hover:text-gray-600 hover:underline"
+          >
+            {t("wizard.skipStep")}
+          </button>
+        )}
       </StepWrapper>
     );
   }
