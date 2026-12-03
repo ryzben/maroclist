@@ -1,9 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { CITIES, PROPERTY_TYPES, PropertyFilters } from "@/types/property";
+import { PROPERTY_TYPES, PropertyFilters } from "@/types/property";
+import CityCombobox from "@/components/CityCombobox";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ interface SearchFilterProps {
 
 export default function SearchFilter({ filters, total }: SearchFilterProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -97,19 +99,15 @@ export default function SearchFilter({ filters, total }: SearchFilterProps) {
 
       {/* City */}
       <div>
-        <label className="label">{t("filter.city")}</label>
-        <select
-          value={filters.city || ""}
-          onChange={(e) => applyFilter("city", e.target.value)}
-          className="input"
-        >
-          <option value="">{t("filter.allCities")}</option>
-          {CITIES.map((city) => (
-            <option key={city} value={city}>
-              {t(`cities.${city}`)}
-            </option>
-          ))}
-        </select>
+        <label htmlFor={`${idPrefix}-city`} className="label">{t("filter.city")}</label>
+        {/* Same ?city= param as before; "All cities" removes it */}
+        <CityCombobox
+          id={`${idPrefix}-city`}
+          mode="filter"
+          locale={locale}
+          value={filters.city ?? ""}
+          onChange={(c) => { if (c !== (filters.city ?? "")) applyFilter("city", c); }}
+        />
       </div>
 
       {/* Property type */}

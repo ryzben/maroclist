@@ -111,3 +111,24 @@ describe("search ranking: starts-with first, then contains", () => {
     expect(r[0]).toBe("Médina");
   });
 });
+
+describe("Arabic: a word also starts after its article ال", () => {
+  const t = tFor(ar);
+  const rank = (q: string) => rankBySearch(sortedCities(t, "ar"), (c) => t(`cities.${c}`), q).map((c) => t(`cities.${c}`));
+
+  it('"رب" ranks الرباط first', () => {
+    expect(rank("رب")[0]).toBe("الرباط");
+  });
+  it('"بيض" ranks الدار البيضاء first', () => {
+    expect(rank("بيض")[0]).toBe("الدار البيضاء");
+  });
+  it("contains-matching is unchanged: a name with the letters mid-word is still found, after the starts-with group", () => {
+    const r = rank("رب");
+    const starts = r.filter((l) => l.split(/\s+/).some((w) => w.startsWith("رب") || w.replace(/^ال/, "").startsWith("رب")));
+    expect(r.slice(0, starts.length)).toEqual(starts);
+    expect(r.every((l) => l.includes("رب"))).toBe(true);
+  });
+  it("still ranks words that start with ال itself", () => {
+    expect(rank("ال")[0]).toBe("الدار البيضاء");
+  });
+});

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Search } from "lucide-react";
-import { CITIES, PROPERTY_TYPES } from "@/types/property";
+import { PROPERTY_TYPES, type City } from "@/types/property";
+import CityCombobox from "@/components/CityCombobox";
 import { cn } from "@/lib/utils";
 import { isPriceRangeInvalid } from "@/lib/priceRange";
 import { track } from "@/lib/analytics";
@@ -19,9 +20,10 @@ const PRICE_OPTIONS = [
 
 export default function HeroSearchForm() {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const [txType, setTxType] = useState("sale");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState<City | "">("");
   const [propertyType, setPropertyType] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -67,17 +69,15 @@ export default function HeroSearchForm() {
 
       <div className="flex flex-col gap-3 rounded-b-2xl rounded-tr-2xl border border-white/20 bg-white p-4 shadow-2xl sm:flex-row sm:items-end">
         <div className="flex-1">
-          <label className="label text-gray-500">{t("home.searchCity")}</label>
-          <select
+          <label htmlFor="hero-city" className="label text-gray-500">{t("home.searchCity")}</label>
+          <CityCombobox
+            id="hero-city"
+            mode="filter"
+            locale={locale}
             value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="input text-gray-700"
-          >
-            <option value="">{t("filter.allCities")}</option>
-            {CITIES.map((c) => (
-              <option key={c} value={c}>{t(`cities.${c}`)}</option>
-            ))}
-          </select>
+            onChange={(c) => setCity(c)}
+            inputClassName="text-gray-700"
+          />
         </div>
 
         <div className="flex-1">
