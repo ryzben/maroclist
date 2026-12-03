@@ -29,3 +29,23 @@ export function foldForSearch(s: string): string {
 export function cityMatchesQuery(label: string, query: string): boolean {
   return foldForSearch(label).includes(foldForSearch(query.trim()));
 }
+
+/**
+ * Search results in two groups: labels whose name or any word in it starts with the query
+ * ("ka" → Kasba Tadla, Sidi Kacem), then labels that only contain it (Berkane, Bouznika).
+ * Each group keeps the input order. Same accent and case rules as cityMatchesQuery.
+ */
+export function rankBySearch<T>(items: readonly T[], label: (item: T) => string, query: string): T[] {
+  const q = foldForSearch(query.trim());
+  if (!q) return [...items];
+  const starts: T[] = [];
+  const contains: T[] = [];
+  for (const item of items) {
+    const l = foldForSearch(label(item));
+    if (!l.includes(q)) continue;
+    // Words split on spaces, hyphens and apostrophes ("Sidi Kacem", "Aït-Melloul", "M'diq")
+    if (l.startsWith(q) || l.split(/[\s\-'’]+/).some((w) => w.startsWith(q))) starts.push(item);
+    else contains.push(item);
+  }
+  return [...starts, ...contains];
+}
