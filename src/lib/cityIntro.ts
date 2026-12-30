@@ -67,7 +67,7 @@ export function cityCopy(cityKey: string, txIn: CityPageTx, localeIn: string, s:
     const p1 = s.count > 0
       ? `Maroclist compte actuellement ${s.count} annonce${s.count > 1 ? "s" : ""} ${what} à ${city}` +
         (s.minPrice && s.maxPrice && s.count > 1 ? `, de ${fmt(s.minPrice)} à ${fmt(s.maxPrice)} (prix médian ${fmt(s.medianPrice!)}).` : ".") +
-        ` Appartements, villas, maisons et terrains publiés directement par les propriétaires et des agences partenaires vérifiées — prix affichés en MAD et en USD, contact direct par WhatsApp.`
+        ` Appartements, villas, maisons et terrains publiés directement par les propriétaires et des agences partenaires — prix affichés en MAD et en USD, contact direct par WhatsApp.`
       : `Aucune annonce ${what} à ${city} pour le moment. Créez une alerte gratuite ci-dessous : nous vous prévenons dès qu'un bien est publié.`;
     const p2 = hoods.length ? `Quartiers recherchés à ${city} : ${list(hoods.slice(0, 4), l)}.` : "";
     return {
@@ -103,7 +103,7 @@ export function cityCopy(cityKey: string, txIn: CityPageTx, localeIn: string, s:
   const p1 = s.count > 0
     ? `Maroclist currently has ${s.count} ${s.count === 1 ? "property" : "properties"} ${what} in ${city}` +
       (s.minPrice && s.maxPrice && s.count > 1 ? `, priced from ${fmt(s.minPrice)} to ${fmt(s.maxPrice)} (median ${fmt(s.medianPrice!)}).` : ".") +
-      ` Browse apartments, villas, houses and land posted directly by owners and verified partner agencies, compare prices in MAD and USD, and contact sellers on WhatsApp — no middleman.`
+      ` Browse apartments, villas, houses and land posted directly by owners and partner agencies, compare prices in MAD and USD, and contact sellers on WhatsApp — no middleman.`
     : `There are no properties ${what} in ${city} on Maroclist right now. Set up a free alert below and we'll let you know as soon as one is posted.`;
   const p2 = hoods.length ? `Popular neighborhoods in ${city}: ${list(hoods.slice(0, 4), l)}.` : "";
   return {
